@@ -61,6 +61,13 @@ export function createBadge(): void {
   targetDoc.body.appendChild(host);
 }
 
+function getScoreDisplay(score: number): { color: string; label: string } {
+  if (score >= 0.9) return { color: '#dc2626', label: 'AI 확신' };
+  if (score >= 0.7) return { color: '#f97316', label: 'AI 의심' };
+  if (score >= 0.5) return { color: '#eab308', label: '불확실' };
+  return { color: '#22c55e', label: '인간' };
+}
+
 export function updateBadge(result: AnalysisResult): void {
   const targetDoc = getTargetDocument();
   const host = targetDoc.getElementById(BADGE_ID);
@@ -73,16 +80,10 @@ export function updateBadge(result: AnalysisResult): void {
   if (!badge) return;
 
   const percentage = Math.round(result.score * 100);
+  const { color, label } = getScoreDisplay(result.score);
   
-  if (result.score >= 0.8) {
-    badge.style.backgroundColor = '#ef4444';
-  } else if (result.score >= 0.5) {
-    badge.style.backgroundColor = '#eab308';
-  } else {
-    badge.style.backgroundColor = '#22c55e';
-  }
-
-  badge.textContent = `AI: ${percentage}%`;
+  badge.style.backgroundColor = color;
+  badge.textContent = `${label}: ${percentage}%`;
   badge.classList.remove('loading');
 }
 

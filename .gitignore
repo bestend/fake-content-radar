@@ -37,3 +37,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 onnx_model_final/
 *.onnx
 .venv/
+
+# Sisyphus work files
+.sisyphus/

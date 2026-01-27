@@ -1,16 +1,21 @@
 // Service Worker for Fake Content Radar Chrome Extension
 // Handles background tasks, offscreen document management, and message routing
 
+import {
+  extractLinguisticFeatures,
+  calculateLinguisticScore,
+  combineScores,
+} from '../lib/linguistic-features';
+
 console.log('Fake Content Radar service worker loaded');
 
 // Extension installation handler
 chrome.runtime.onInstalled.addListener((details) => {
   console.log('Extension installed:', details.reason);
   
-  // Initialize default settings
   chrome.storage.sync.set({
     enabled: true,
-    threshold: 0.7, // AI detection threshold (0-1)
+    threshold: 0.8,
     showBadge: true,
   });
 });
@@ -118,17 +123,30 @@ async function closeOffscreenDocument(): Promise<void> {
   }
 }
 
-/**
- * Text analysis handler using offscreen document for ML inference
- */
-async function handleTextAnalysis(text: string): Promise<{ score: number; isAI: boolean }> {
+function getDynamicThreshold(textLength: number): number {
+  if (textLength < 300) return 0.85;
+  if (textLength < 1000) return 0.80;
+  return 0.75;
+}
+
+async function handleTextAnalysis(text: string): Promise<{ score: number; isAI: boolean; modelScore?: number; linguisticScore?: number }> {
   console.log('Analyzing text:', text.substring(0, 100));
   
   try {
-    // Ensure offscreen document exists
+    // 1. Extract linguistic features using oktjs (KatFishNet approach)
+    let linguisticScore = 0.5;
+    try {
+      const features = extractLinguisticFeatures(text);
+      linguisticScore = calculateLinguisticScore(features);
+      console.log('Linguistic features:', features);
+      console.log('Linguistic score:', linguisticScore);
+    } catch (linguisticError) {
+      console.warn('Linguistic analysis failed, using default:', linguisticError);
+    }
+    
+    // 2. Get DeBERTa model score from offscreen document
     await setupOffscreenDocument();
     
-    // Send analysis request to offscreen document
     const response = await chrome.runtime.sendMessage({
       target: 'offscreen',
       type: 'ANALYZE_TEXT',
@@ -136,20 +154,27 @@ async function handleTextAnalysis(text: string): Promise<{ score: number; isAI: 
     });
     
     if (response && response.type === 'ANALYSIS_RESULT') {
-      const probability = response.probability;
-      const threshold = 0.7; // TODO: Get from settings
+      const modelScore = response.probability;
+      
+      // 3. Combine scores (70% model, 30% linguistic)
+      const hybridScore = combineScores(modelScore, linguisticScore, 0.7);
+      const threshold = getDynamicThreshold(text.length);
+      
+      console.log(`Hybrid scoring: model=${modelScore.toFixed(3)}, linguistic=${linguisticScore.toFixed(3)}, combined=${hybridScore.toFixed(3)}`);
       
       return {
-        score: probability,
-        isAI: probability >= threshold,
+        score: hybridScore,
+        isAI: hybridScore >= threshold,
+        modelScore,
+        linguisticScore,
       };
     }
     
-    // Fallback if response is invalid
     console.warn('Invalid response from offscreen document:', response);
     return {
-      score: 0.5,
-      isAI: false,
+      score: linguisticScore,  // Fallback to linguistic score only
+      isAI: linguisticScore >= 0.7,
+      linguisticScore,
     };
   } catch (error) {
     console.error('Error in text analysis:', error);

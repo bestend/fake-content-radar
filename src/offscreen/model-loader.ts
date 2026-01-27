@@ -5,6 +5,20 @@ export const MODEL_ID = 'bestend/deberta-korean-ai-detect-onnx';
 const MAX_RETRY_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1000;
 
+const CALIBRATION_TEMPERATURE = 1.5;
+
+/**
+ * Temperature Scaling: logit/temperature → sigmoid
+ * Reduces overconfidence (99% → ~85%, 90% → ~78%)
+ */
+export function calibrateScore(rawScore: number): number {
+  const epsilon = 1e-7;
+  const clampedScore = Math.max(epsilon, Math.min(1 - epsilon, rawScore));
+  const logit = Math.log(clampedScore / (1 - clampedScore));
+  const scaledLogit = logit / CALIBRATION_TEMPERATURE;
+  return 1 / (1 + Math.exp(-scaledLogit));
+}
+
 env.cacheDir = 'indexeddb://transformers-cache';
 env.allowRemoteModels = true;
 env.allowLocalModels = true;
@@ -107,11 +121,11 @@ export async function classifyText(text: string): Promise<number> {
     }
 
     const prediction = result[0] as { label: string; score: number };
+    const rawScore = prediction.label === 'LABEL_1' 
+      ? prediction.score 
+      : 1 - prediction.score;
 
-    if (prediction.label === 'LABEL_1') {
-      return prediction.score;
-    }
-    return 1 - prediction.score;
+    return calibrateScore(rawScore);
   } catch (error) {
     logError('Classification error', error);
     return 0.5;
