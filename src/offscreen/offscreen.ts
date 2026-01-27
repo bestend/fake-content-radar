@@ -19,7 +19,11 @@ interface AnalysisResultMessage {
 type Message = AnalyzeTextMessage | AnalysisResultMessage;
 
 // Message handler
-chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
+  if (message.target !== 'offscreen') {
+    return false;
+  }
+  
   console.log('Offscreen document received message:', message);
 
   if (message.type === 'ANALYZE_TEXT') {

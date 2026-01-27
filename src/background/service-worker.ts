@@ -17,6 +17,11 @@ chrome.runtime.onInstalled.addListener((details) => {
 
 // Message handler for content scripts and popup
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  // Ignore messages meant for offscreen document
+  if (message.target === 'offscreen') {
+    return false;
+  }
+  
   console.log('Message received:', message);
   
   if (message.type === 'ANALYZE_TEXT') {
@@ -125,6 +130,7 @@ async function handleTextAnalysis(text: string): Promise<{ score: number; isAI: 
     
     // Send analysis request to offscreen document
     const response = await chrome.runtime.sendMessage({
+      target: 'offscreen',
       type: 'ANALYZE_TEXT',
       text,
     });
