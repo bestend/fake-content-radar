@@ -150,6 +150,28 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     analyzeContent();
     sendResponse({ success: true });
   }
+  
+  if (message.type === 'ANALYZE_PAGE') {
+    (async () => {
+      try {
+        const content = extractArticleContent() || document.body.innerText;
+        const cleaned = cleanText(content);
+        
+        if (!validateLength(cleaned)) {
+          sendResponse({ success: false, error: 'Content too short' });
+          return;
+        }
+        
+        const result = await performAnalysis(cleaned);
+        const probability = Math.round(result.score * 100);
+        sendResponse({ success: true, probability });
+      } catch (error) {
+        logError('Manual analysis failed', error);
+        sendResponse({ success: false, error: 'Analysis failed' });
+      }
+    })();
+  }
+  
   return true;
 });
 

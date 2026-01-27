@@ -14,6 +14,35 @@
     </header>
 
     <main>
+      <!-- Action Section -->
+      <div class="section action-section">
+        <button id="analyze-btn" class="btn btn-primary full-width">
+          <span class="btn-text">🔍 이 페이지 검사</span>
+          <div class="loader hidden"></div>
+        </button>
+        <div id="analysis-result" class="analysis-result hidden">
+          <p class="result-text"></p>
+        </div>
+      </div>
+
+      <!-- Site Management Section -->
+      <div class="section site-management-section">
+        <button id="add-current-site-btn" class="btn btn-secondary full-width mb-2">➕ 이 사이트 추가</button>
+        
+        <div class="input-group mb-2">
+          <input type="text" id="new-site-input" placeholder="URL 패턴 (예: *.test.com/*)">
+          <button id="add-pattern-btn" class="btn btn-sm">추가</button>
+        </div>
+
+        <div class="user-sites-container">
+          <h3>내 사이트 목록</h3>
+          <ul id="user-sites-list" class="site-list user-site-list">
+            <!-- User sites will be loaded here -->
+            <li class="empty-message">추가된 사이트가 없습니다.</li>
+          </ul>
+        </div>
+      </div>
+
       <div class="control-section">
         <div class="toggle-container">
           <label for="enable-toggle" class="toggle-label">

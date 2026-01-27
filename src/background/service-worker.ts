@@ -160,24 +160,45 @@ async function handleTextAnalysis(text: string): Promise<{ score: number; isAI: 
   }
 }
 
-// Tab update handler - inject content script if needed
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+async function isCustomSite(url: string): Promise<boolean> {
+  const result = await chrome.storage.local.get('customSites') as { customSites?: string[] };
+  const customSites = result.customSites || [];
+  
+  for (const pattern of customSites) {
+    const regex = patternToRegex(pattern);
+    if (regex.test(url)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function patternToRegex(pattern: string): RegExp {
+  const escaped = pattern
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '.*');
+  return new RegExp(`^${escaped}$`, 'i');
+}
+
+async function injectContentScript(tabId: number) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['dist/content-script.js'],
+    });
+    console.log('Content script injected into tab:', tabId);
+  } catch (error) {
+    console.error('Failed to inject content script:', error);
+  }
+}
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status === 'complete' && tab.url) {
-    const targetSites = [
-      'medium.com',
-      'tistory.com',
-      'blog.naver.com',
-      'cafe.naver.com',
-      'velog.io',
-      'kakao.com',
-      'wordpress.com',
-    ];
+    const isCustom = await isCustomSite(tab.url);
     
-    const isTargetSite = targetSites.some(site => tab.url?.includes(site));
-    
-    if (isTargetSite) {
-      console.log('Target site detected:', tab.url);
-      // Content script will be automatically injected via manifest
+    if (isCustom) {
+      console.log('Custom site detected, injecting content script:', tab.url);
+      await injectContentScript(tabId);
     }
   }
 });
