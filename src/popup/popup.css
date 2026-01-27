@@ -308,3 +308,22 @@ footer {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
+
+.author-info {
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.footer-link {
+  color: #667eea;
+  text-decoration: none;
+}
+
+.footer-link:hover {
+  text-decoration: underline;
+}
+
+.divider {
+  color: #ccc;
+  margin: 0 6px;
+}

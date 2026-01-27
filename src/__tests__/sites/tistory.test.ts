@@ -14,9 +14,9 @@ describe('Tistory Site Detection', () => {
   it('should get correct site config for tistory', () => {
     const config = getSiteConfig('myblog.tistory.com');
     expect(config).not.toBeNull();
-    expect(config?.article).toBe('.article-view');
-    expect(config?.title).toBe('.title_area');
-    expect(config?.content).toBe('.contents_style');
+    expect(config?.article).toContain('.article-view');
+    expect(config?.title).toContain('.title_area');
+    expect(config?.content).toContain('.contents_style');
   });
 
   it('should detect article page with valid content', () => {

@@ -1,30 +1,14 @@
-// Offscreen Document for ML Inference
-// Handles Transformers.js operations that cannot run in service worker (WASM limitation)
-
 import { classifyText } from './model-loader';
+import type { AnalyzeTextMessage, AnalysisResultMessage } from '../types';
 
-console.log('Fake Content Radar offscreen document loaded');
+const PREFIX = '[FakeContentRadar]';
 
-// Message types
-interface AnalyzeTextMessage {
-  type: 'ANALYZE_TEXT';
-  text: string;
-}
+console.log(`${PREFIX} Offscreen document loaded`);
 
-interface AnalysisResultMessage {
-  type: 'ANALYSIS_RESULT';
-  probability: number;
-}
-
-type Message = AnalyzeTextMessage | AnalysisResultMessage;
-
-// Message handler
-chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: AnalyzeTextMessage & { target?: string }, _sender, sendResponse) => {
   if (message.target !== 'offscreen') {
     return false;
   }
-  
-  console.log('Offscreen document received message:', message);
 
   if (message.type === 'ANALYZE_TEXT') {
     handleAnalyzeText(message.text)
@@ -36,28 +20,24 @@ chrome.runtime.onMessage.addListener((message: any, sender, sendResponse) => {
         sendResponse(response);
       })
       .catch((error) => {
-        console.error('Error analyzing text:', error);
-        sendResponse({
-          type: 'ANALYSIS_RESULT',
-          probability: 0.5, // Default fallback
-        });
+        console.error(`${PREFIX} Error analyzing text:`, error);
+        sendResponse({ type: 'ANALYSIS_RESULT', probability: 0.5 });
       });
 
-    return true; // Keep message channel open for async response
+    return true;
   }
+
+  return false;
 });
 
 async function handleAnalyzeText(text: string): Promise<number> {
-  console.log('Analyzing text with ML model:', text.substring(0, 100));
-
   try {
     const probability = await classifyText(text);
-    console.log('Analysis complete:', probability);
     return probability;
   } catch (error) {
-    console.error('ML inference error:', error);
+    console.error(`${PREFIX} ML inference error:`, error);
     return 0.5;
   }
 }
 
-console.log('Offscreen document ready for ML inference');
+console.log(`${PREFIX} Offscreen document ready`);

@@ -22,9 +22,9 @@ describe('WordPress Site Detection', () => {
   it('should get correct site config for wordpress', () => {
     const config = getSiteConfig('myblog.wordpress.com');
     expect(config).not.toBeNull();
-    expect(config?.article).toBe('.entry-content');
-    expect(config?.title).toBe('.entry-title');
-    expect(config?.content).toBe('.entry-content');
+    expect(config?.article).toContain('.entry-content');
+    expect(config?.title).toContain('.entry-title');
+    expect(config?.content).toContain('.entry-content');
   });
 
   it('should detect article page with valid content', () => {

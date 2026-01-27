@@ -14,9 +14,9 @@ describe('Naver Cafe Site Detection', () => {
   it('should get correct site config for naver cafe', () => {
     const config = getSiteConfig('cafe.naver.com');
     expect(config).not.toBeNull();
-    expect(config?.article).toBe('.ArticleContentBox');
-    expect(config?.title).toBe('.title_text');
-    expect(config?.content).toBe('.article_viewer');
+    expect(config?.article).toContain('.ArticleContentBox');
+    expect(config?.title).toContain('.title_text');
+    expect(config?.content).toContain('.article_viewer');
   });
 
   it('should detect article page with valid content', () => {

@@ -1,4 +1,6 @@
-export const PREFIX = '[FakeContentRadar]';
+import { TEXT_CONFIG, RETRY_CONFIG } from '../constants';
+
+const PREFIX = '[FakeContentRadar]';
 
 export class ModelLoadError extends Error {
   constructor(message: string, cause?: Error) {
@@ -20,7 +22,7 @@ export class TextTooShortError extends Error {
   actualLength?: number;
   minLength?: number;
 
-  constructor(message: string, actualLength?: number, minLength?: number) {
+  constructor(message: string, actualLength?: number, minLength: number = TEXT_CONFIG.MIN_LENGTH) {
     super(message);
     this.name = 'TextTooShortError';
     this.actualLength = actualLength;
@@ -49,8 +51,8 @@ export function isRetryableError(error: unknown): boolean {
 
 export async function withRetry<T>(
   fn: () => Promise<T>,
-  maxAttempts: number = 3,
-  delayMs: number = 1000
+  maxAttempts: number = RETRY_CONFIG.MAX_ATTEMPTS,
+  delayMs: number = RETRY_CONFIG.DELAY_MS
 ): Promise<T> {
   let lastError: unknown;
 

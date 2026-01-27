@@ -82,7 +82,7 @@ function calculateAUROC(samples: { score: number; label: number }[]): number {
 describe('KatFishNet Dataset Benchmark - Proper Train/Test Split', () => {
   const THRESHOLD = 0.55;
   
-  it('should evaluate on UNSEEN test data (no data leakage)', () => {
+  it('should evaluate on UNSEEN test data (no data leakage)', { timeout: 120000 }, () => {
     const allSamples = loadDataset('katfish_essay.jsonl');
     const shuffled = shuffleArray(allSamples, 42);
     

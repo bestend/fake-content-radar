@@ -59,13 +59,13 @@ describe('Badge Component', () => {
     expect(shadow?.textContent).toContain('65%');
   });
 
-  it('should show red for high AI probability (>80%)', () => {
+  it('should show red for high AI probability (>90%)', () => {
     updateBadge({ score: 0.95, isAI: true });
     const host = document.getElementById(BADGE_ID);
     const shadow = host?.shadowRoot;
     const badge = shadow?.querySelector('.badge') as HTMLElement;
     
-    expect(badge.style.backgroundColor).toBe('#ef4444');
+    expect(badge.style.backgroundColor).toBe('#dc2626');
     expect(shadow?.textContent).toContain('95%');
   });
 

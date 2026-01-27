@@ -1,21 +1,13 @@
 import { pipeline, env, type TextClassificationPipeline } from '@huggingface/transformers';
-import { ModelLoadError, log, logError, withRetry } from '../lib/errors';
+import { RETRY_CONFIG, MODEL_CONFIG } from '../constants';
 
-export const MODEL_ID = 'bestend/deberta-korean-ai-detect-onnx';
-const MAX_RETRY_ATTEMPTS = 3;
-const RETRY_DELAY_MS = 1000;
+const PREFIX = '[FakeContentRadar]';
 
-const CALIBRATION_TEMPERATURE = 1.5;
-
-/**
- * Temperature Scaling: logit/temperature → sigmoid
- * Reduces overconfidence (99% → ~85%, 90% → ~78%)
- */
 export function calibrateScore(rawScore: number): number {
   const epsilon = 1e-7;
   const clampedScore = Math.max(epsilon, Math.min(1 - epsilon, rawScore));
   const logit = Math.log(clampedScore / (1 - clampedScore));
-  const scaledLogit = logit / CALIBRATION_TEMPERATURE;
+  const scaledLogit = logit / MODEL_CONFIG.CALIBRATION_TEMPERATURE;
   return 1 / (1 + Math.exp(-scaledLogit));
 }
 
@@ -61,53 +53,50 @@ export async function getModelInstance(): Promise<TextClassificationPipeline> {
 }
 
 async function loadModelWithRetry(): Promise<TextClassificationPipeline> {
-  return withRetry(
-    async () => {
-      log('Loading model...');
-      try {
-        const classifier = await pipeline('text-classification', MODEL_ID, {
-          dtype: 'q8',
-        });
-        log('Model loaded successfully');
-        return classifier as TextClassificationPipeline;
-      } catch (error) {
-        const modelError = new ModelLoadError('Failed to load model', error instanceof Error ? error : undefined);
-        logError('Model loading failed', error);
-        throw modelError;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= RETRY_CONFIG.MAX_ATTEMPTS; attempt++) {
+    try {
+      console.log(`${PREFIX} Loading model (attempt ${attempt})...`);
+      const classifier = await pipeline('text-classification', MODEL_CONFIG.ID, { dtype: MODEL_CONFIG.DTYPE });
+      console.log(`${PREFIX} Model loaded successfully`);
+      return classifier as TextClassificationPipeline;
+    } catch (error) {
+      lastError = error;
+      console.error(`${PREFIX} Model loading failed (attempt ${attempt}):`, error);
+      if (attempt < RETRY_CONFIG.MAX_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, RETRY_CONFIG.DELAY_MS));
       }
-    },
-    MAX_RETRY_ATTEMPTS,
-    RETRY_DELAY_MS
-  );
+    }
+  }
+
+  throw lastError;
 }
 
-export async function loadModelWithProgress(
-  onProgress: ProgressCallback
-): Promise<TextClassificationPipeline> {
+export async function loadModelWithProgress(onProgress: ProgressCallback): Promise<TextClassificationPipeline> {
   if (modelInstance) {
     return modelInstance;
   }
 
-  return withRetry(
-    async () => {
-      log('Loading model with progress...');
-      try {
-        const classifier = await pipeline('text-classification', MODEL_ID, {
-          dtype: 'q8',
-          progress_callback: onProgress,
-        });
-        log('Model loaded successfully');
-        modelInstance = classifier as TextClassificationPipeline;
-        return modelInstance;
-      } catch (error) {
-        const modelError = new ModelLoadError('Failed to load model', error instanceof Error ? error : undefined);
-        logError('Model loading failed', error);
-        throw modelError;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= RETRY_CONFIG.MAX_ATTEMPTS; attempt++) {
+    try {
+      const classifier = await pipeline('text-classification', MODEL_CONFIG.ID, {
+        dtype: MODEL_CONFIG.DTYPE,
+        progress_callback: onProgress,
+      });
+      modelInstance = classifier as TextClassificationPipeline;
+      return modelInstance;
+    } catch (error) {
+      lastError = error;
+      if (attempt < RETRY_CONFIG.MAX_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, RETRY_CONFIG.DELAY_MS));
       }
-    },
-    MAX_RETRY_ATTEMPTS,
-    RETRY_DELAY_MS
-  );
+    }
+  }
+
+  throw lastError;
 }
 
 export async function classifyText(text: string): Promise<number> {
@@ -116,18 +105,15 @@ export async function classifyText(text: string): Promise<number> {
     const result = await classifier(text);
 
     if (!Array.isArray(result) || result.length === 0) {
-      log('Empty result from classifier, returning default 0.5');
       return 0.5;
     }
 
     const prediction = result[0] as { label: string; score: number };
-    const rawScore = prediction.label === 'LABEL_1' 
-      ? prediction.score 
-      : 1 - prediction.score;
+    const rawScore = prediction.label === MODEL_CONFIG.AI_LABEL ? prediction.score : 1 - prediction.score;
 
     return calibrateScore(rawScore);
   } catch (error) {
-    logError('Classification error', error);
+    console.error(`${PREFIX} Classification error:`, error);
     return 0.5;
   }
 }

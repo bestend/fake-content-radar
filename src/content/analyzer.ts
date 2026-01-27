@@ -1,49 +1,28 @@
-// Analysis Coordination Module
-// Handles text analysis by coordinating with service worker and offscreen document
-
 import { cleanText, validateLength, truncateText } from './extractor';
+import { TEXT_CONFIG } from '../constants';
+import type { AnalysisResult, AnalysisResponse } from '../types';
 
-/**
- * Analysis result from ML model
- */
-export interface AnalysisResult {
-  score: number;  // Probability of AI-generated content (0-1)
-  isAI: boolean;  // Whether content is classified as AI-generated
-}
+export type { AnalysisResult };
 
-/**
- * Analyze text content for AI generation probability
- * Cleans, validates, truncates, and sends to service worker for ML inference
- * @param text - Raw text to analyze
- * @returns Analysis result with score and classification
- * @throws Error if text is too short or analysis fails
- */
 export async function analyzeContent(text: string): Promise<AnalysisResult> {
-  // Clean text first
   const cleaned = cleanText(text);
 
-  // Validate minimum length
   if (!validateLength(cleaned)) {
-    throw new Error('Text too short for analysis (minimum 100 characters)');
+    throw new Error(`Text too short for analysis (minimum ${TEXT_CONFIG.MIN_LENGTH} characters)`);
   }
 
-  // Truncate to maximum length (512 tokens ≈ 2000 chars)
-  const truncated = truncateText(cleaned, 2000);
+  const truncated = truncateText(cleaned, TEXT_CONFIG.MAX_LENGTH);
 
-  // Send to service worker for analysis
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage(
-      {
-        type: 'ANALYZE_TEXT',
-        text: truncated,
-      },
-      (response) => {
+      { type: 'ANALYZE_TEXT', text: truncated },
+      (response: AnalysisResponse) => {
         if (!response) {
           reject(new Error('No response from service worker'));
           return;
         }
 
-        if (response.success) {
+        if (response.success && response.result) {
           resolve(response.result);
         } else {
           reject(new Error(response.error || 'Analysis failed'));

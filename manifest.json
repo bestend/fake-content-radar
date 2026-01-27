@@ -3,6 +3,7 @@
   "name": "Fake Content Radar",
   "version": "0.1.0",
   "description": "AI 생성 콘텐츠를 탐지하여 한국 블로그 및 뉴스 사이트에서 신뢰할 수 있는 정보를 찾도록 도와줍니다.",
+  "author": "infend@gmail.com",
   "permissions": [
     "activeTab",
     "storage",

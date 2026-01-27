@@ -1,21 +1,20 @@
 import { isArticlePage, extractArticleContent, getSiteConfig } from './site-detector';
 import { cleanText, validateLength } from './extractor';
 import { analyzeContent as performAnalysis } from './analyzer';
-import { createBadge, updateBadge, showLoading, showError, removeBadge } from './badge';
-import { log, logError } from '../lib/errors';
+import { updateBadge, showLoading, showError, removeBadge } from './badge';
+import { BADGE_ID, DEBOUNCE_MS, TEXT_CONFIG } from '../constants';
+import type { SettingsResponse } from '../types';
 
-log('Content script loaded');
+const PREFIX = '[FakeContentRadar]';
+
+console.log(`${PREFIX} Content script loaded`);
 
 let lastAnalyzedUrl = '';
 
 async function isExtensionEnabled(): Promise<boolean> {
   return new Promise((resolve) => {
-    chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (response) => {
-      if (response?.success) {
-        resolve(response.settings.enabled);
-      } else {
-        resolve(true);
-      }
+    chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (response: SettingsResponse) => {
+      resolve(response?.success ? response.settings?.enabled ?? true : true);
     });
   });
 }
@@ -24,13 +23,11 @@ async function analyzeContent() {
   const currentUrl = window.location.href;
 
   if (currentUrl === lastAnalyzedUrl) {
-    log('Already analyzed this URL, skipping');
     return;
   }
 
   const enabled = await isExtensionEnabled();
   if (!enabled) {
-    log('Extension is disabled');
     if (window === window.top) {
       removeBadge();
     }
@@ -38,39 +35,30 @@ async function analyzeContent() {
   }
 
   if (!isArticlePage()) {
-    log('Not an article page, skipping analysis');
     return;
   }
 
   const content = extractArticleContent();
   if (!content) {
-    log('No content found to analyze');
     return;
   }
-
-  log('Content extracted', { length: content.length });
 
   const cleaned = cleanText(content);
   if (!validateLength(cleaned)) {
-    log('Content too short for analysis (< 100 characters)');
     return;
   }
 
-  log('Content cleaned', { length: cleaned.length });
   lastAnalyzedUrl = currentUrl;
 
   try {
     showLoading();
     const result = await performAnalysis(cleaned);
-    log('Analysis result', result);
     updateBadge(result);
   } catch (error) {
-    logError('Analysis failed', error);
+    console.error(`${PREFIX} Analysis failed`, error);
     showError();
   }
 }
-
-const BADGE_ID = 'fake-content-radar-badge';
 
 function setupMutationObserver() {
   let urlCheckTimer: number | null = null;
@@ -89,10 +77,9 @@ function setupMutationObserver() {
     urlCheckTimer = window.setTimeout(() => {
       const currentUrl = window.location.href;
       if (currentUrl !== lastAnalyzedUrl) {
-        log('URL changed, re-analyzing content');
         analyzeContent();
       }
-    }, 500);
+    }, DEBOUNCE_MS);
   });
 
   observer.observe(document.body, {
@@ -110,7 +97,6 @@ function setupUrlChangeDetection() {
     const currentUrl = window.location.href;
     if (currentUrl !== lastUrl) {
       lastUrl = currentUrl;
-      log('URL changed via history API');
       analyzeContent();
     }
   };
@@ -134,11 +120,8 @@ function setupUrlChangeDetection() {
 function initialize() {
   const siteConfig = getSiteConfig();
   if (!siteConfig) {
-    log('Site not supported, content script will not run');
     return;
   }
-
-  log('Site detected', { hostname: window.location.hostname });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
@@ -153,34 +136,34 @@ function initialize() {
   }
 }
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'REANALYZE') {
     lastAnalyzedUrl = '';
     analyzeContent();
     sendResponse({ success: true });
   }
-  
+
   if (message.type === 'ANALYZE_PAGE') {
     (async () => {
       try {
         const content = extractArticleContent() || document.body.innerText;
         const cleaned = cleanText(content);
-        
+
         if (!validateLength(cleaned)) {
           sendResponse({ success: false, error: 'Content too short' });
           return;
         }
-        
+
         const result = await performAnalysis(cleaned);
         const probability = Math.round(result.score * 100);
         sendResponse({ success: true, probability });
       } catch (error) {
-        logError('Manual analysis failed', error);
+        console.error(`${PREFIX} Manual analysis failed`, error);
         sendResponse({ success: false, error: 'Analysis failed' });
       }
     })();
   }
-  
+
   return true;
 });
 

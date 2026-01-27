@@ -1,16 +1,27 @@
-import type { AnalysisResult } from './analyzer';
-
-const BADGE_ID = 'fake-content-radar-badge';
+import { BADGE_ID, SCORE_DISPLAY } from '../constants';
+import type { AnalysisResult } from '../types';
 
 function getTargetDocument(): Document {
   try {
-    if (window.top && window.top.document) {
+    if (window.top?.document) {
       return window.top.document;
     }
-  } catch (_) {
-    void _;
+  } catch {
+    // Cross-origin frame, use current document
   }
   return document;
+}
+
+function getBadgeElement(): { host: HTMLElement; badge: HTMLElement } | null {
+  const targetDoc = getTargetDocument();
+  const host = targetDoc.getElementById(BADGE_ID);
+
+  if (!host?.shadowRoot) {
+    return null;
+  }
+
+  const badge = host.shadowRoot.querySelector('.badge') as HTMLElement;
+  return badge ? { host, badge } : null;
 }
 
 export function createBadge(): void {
@@ -43,9 +54,7 @@ export function createBadge(): void {
       min-width: 80px;
       font-weight: 500;
     }
-    .loading {
-      animation: pulse 1.5s infinite;
-    }
+    .loading { animation: pulse 1.5s infinite; }
     @keyframes pulse {
       0% { opacity: 1; }
       50% { opacity: 0.5; }
@@ -55,65 +64,65 @@ export function createBadge(): void {
 
   const badge = targetDoc.createElement('div');
   badge.className = 'badge';
-  
+
   shadow.appendChild(style);
   shadow.appendChild(badge);
   targetDoc.body.appendChild(host);
 }
 
 function getScoreDisplay(score: number): { color: string; label: string } {
-  if (score >= 0.9) return { color: '#dc2626', label: 'AI 확신' };
-  if (score >= 0.7) return { color: '#f97316', label: 'AI 의심' };
-  if (score >= 0.5) return { color: '#eab308', label: '불확실' };
-  return { color: '#22c55e', label: '인간' };
+  if (score >= SCORE_DISPLAY.HIGH_CONFIDENCE.threshold) {
+    return { color: SCORE_DISPLAY.HIGH_CONFIDENCE.color, label: SCORE_DISPLAY.HIGH_CONFIDENCE.label };
+  }
+  if (score >= SCORE_DISPLAY.MEDIUM_CONFIDENCE.threshold) {
+    return { color: SCORE_DISPLAY.MEDIUM_CONFIDENCE.color, label: SCORE_DISPLAY.MEDIUM_CONFIDENCE.label };
+  }
+  if (score >= SCORE_DISPLAY.UNCERTAIN.threshold) {
+    return { color: SCORE_DISPLAY.UNCERTAIN.color, label: SCORE_DISPLAY.UNCERTAIN.label };
+  }
+  return { color: SCORE_DISPLAY.HUMAN.color, label: SCORE_DISPLAY.HUMAN.label };
 }
 
 export function updateBadge(result: AnalysisResult): void {
-  const targetDoc = getTargetDocument();
-  const host = targetDoc.getElementById(BADGE_ID);
-  if (!host || !host.shadowRoot) {
+  let elements = getBadgeElement();
+  if (!elements) {
     createBadge();
-    return updateBadge(result);
+    elements = getBadgeElement();
+    if (!elements) return;
   }
 
-  const badge = host.shadowRoot.querySelector('.badge') as HTMLElement;
-  if (!badge) return;
-
+  const { badge } = elements;
   const percentage = Math.round(result.score * 100);
   const { color, label } = getScoreDisplay(result.score);
-  
+
   badge.style.backgroundColor = color;
   badge.textContent = `${label}: ${percentage}%`;
   badge.classList.remove('loading');
 }
 
 export function showLoading(): void {
-  const targetDoc = getTargetDocument();
-  const host = targetDoc.getElementById(BADGE_ID);
-  if (!host || !host.shadowRoot) {
+  let elements = getBadgeElement();
+  if (!elements) {
     createBadge();
-    return showLoading();
+    elements = getBadgeElement();
+    if (!elements) return;
   }
 
-  const badge = host.shadowRoot.querySelector('.badge') as HTMLElement;
-  if (!badge) return;
-
+  const { badge } = elements;
   badge.style.backgroundColor = '#3b82f6';
   badge.textContent = '분석중...';
   badge.classList.add('loading');
 }
 
 export function showError(): void {
-  const targetDoc = getTargetDocument();
-  const host = targetDoc.getElementById(BADGE_ID);
-  if (!host || !host.shadowRoot) {
+  let elements = getBadgeElement();
+  if (!elements) {
     createBadge();
-    return showError();
+    elements = getBadgeElement();
+    if (!elements) return;
   }
 
-  const badge = host.shadowRoot.querySelector('.badge') as HTMLElement;
-  if (!badge) return;
-
+  const { badge } = elements;
   badge.style.backgroundColor = '#6b7280';
   badge.textContent = '오류';
   badge.classList.remove('loading');
@@ -122,7 +131,5 @@ export function showError(): void {
 export function removeBadge(): void {
   const targetDoc = getTargetDocument();
   const host = targetDoc.getElementById(BADGE_ID);
-  if (host) {
-    host.remove();
-  }
+  host?.remove();
 }

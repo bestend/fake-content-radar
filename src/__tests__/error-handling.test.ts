@@ -7,7 +7,6 @@ import {
   logError,
   withRetry,
   isRetryableError,
-  PREFIX,
 } from '../lib/errors';
 
 describe('Error Types', () => {
@@ -100,12 +99,6 @@ describe('Logging Utilities', () => {
       const error = new Error('Stack trace test');
       logError('Error occurred', error);
       expect(consoleErrorSpy).toHaveBeenCalledWith('[FakeContentRadar] Error occurred', error);
-    });
-  });
-
-  describe('PREFIX constant', () => {
-    it('should be [FakeContentRadar]', () => {
-      expect(PREFIX).toBe('[FakeContentRadar]');
     });
   });
 });
