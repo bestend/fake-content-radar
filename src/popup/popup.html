@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fake Content Radar</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔍 Fake Content Radar</h1>
+      <p class="subtitle">AI 생성 콘텐츠 탐지기</p>
+    </header>
+
+    <main>
+      <div class="control-section">
+        <div class="toggle-container">
+          <label for="enable-toggle" class="toggle-label">
+            <span>확장 프로그램 활성화</span>
+            <div class="toggle-switch">
+              <input type="checkbox" id="enable-toggle" checked>
+              <span class="slider"></span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h2>지원 사이트</h2>
+        <ul class="site-list">
+          <li>Medium</li>
+          <li>Tistory</li>
+          <li>Naver Blog</li>
+          <li>Naver Cafe</li>
+          <li>Velog</li>
+          <li>Brunch (Kakao)</li>
+          <li>WordPress</li>
+        </ul>
+      </div>
+
+      <div class="status-section">
+        <p class="status-text">상태: <span id="status">준비됨</span></p>
+      </div>
+    </main>
+
+    <footer>
+      <p class="version">v0.1.0</p>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

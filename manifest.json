@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "Fake Content Radar",
+  "version": "0.1.0",
+  "description": "AI 생성 콘텐츠를 탐지하여 한국 블로그 및 뉴스 사이트에서 신뢰할 수 있는 정보를 찾도록 도와줍니다.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "offscreen",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://medium.com/*",
+    "https://*.tistory.com/*",
+    "https://blog.naver.com/*",
+    "https://cafe.naver.com/*",
+    "https://velog.io/*",
+    "https://*.kakao.com/*",
+    "https://*.wordpress.com/*"
+  ],
+  "background": {
+    "service_worker": "dist/service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://medium.com/*",
+        "https://*.tistory.com/*",
+        "https://blog.naver.com/*",
+        "https://cafe.naver.com/*",
+        "https://velog.io/*",
+        "https://*.kakao.com/*",
+        "https://*.wordpress.com/*"
+      ],
+      "js": ["dist/content-script.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "dist/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

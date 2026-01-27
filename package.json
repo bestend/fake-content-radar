@@ -5,16 +5,24 @@
   "private": true,
   "scripts": {
     "test": "vitest",
-    "test:coverage": "vitest --coverage"
+    "test:coverage": "vitest --coverage",
+    "build": "bun run build.ts",
+    "build:dev": "bun run build.ts --dev",
+    "build:watch": "bun run build.ts --watch"
   },
   "devDependencies": {
     "@types/bun": "latest",
+    "@types/chrome": "^0.1.36",
     "@vitest/coverage-v8": "^4.0.18",
+    "esbuild": "^0.27.2",
     "happy-dom": "^20.3.9",
     "typescript": "^5.9.3",
     "vitest": "^4.0.18"
   },
   "peerDependencies": {
     "typescript": "^5"
+  },
+  "dependencies": {
+    "playwright": "^1.58.0"
   }
 }

@@ -53,3 +53,120 @@
 - Coverage reports will be generated in `coverage/` directory
 - All tests must pass before committing (pre-commit hook requirement)
 
+
+---
+
+## Task 3: Manifest V3 Project Structure Setup
+
+### Key Findings
+
+1. **Manifest V3 Configuration**
+   - `manifest_version: 3` is required (V2 is deprecated)
+   - Service worker replaces background pages: `background.service_worker` with `type: "module"`
+   - Permissions split into `permissions` and `host_permissions` arrays
+   - Action API replaces browser_action/page_action for popup
+   - Icons referenced from `icons/` directory (can be added later)
+
+2. **Required Permissions for AI Content Detection**
+   - `activeTab`: Access current tab content
+   - `storage`: Save user settings (enabled state, threshold)
+   - `offscreen`: Create offscreen document for ML inference
+   - `scripting`: Dynamic script injection if needed
+   - `host_permissions`: Explicit URLs for 7 target sites (Medium, Tistory, Naver Blog/Cafe, Velog, Brunch, WordPress)
+
+3. **Project Structure**
+   ```
+   src/
+   ├── background/
+   │   └── service-worker.ts      # Background service worker
+   ├── content/
+   │   └── content-script.ts      # Content script for target sites
+   ├── popup/
+   │   ├── popup.html             # Popup UI
+   │   ├── popup.css              # Popup styles
+   │   └── popup.ts               # Popup logic
+   └── __tests__/
+       └── manifest.test.ts       # TDD test for manifest validation
+   ```
+
+4. **esbuild Configuration**
+   - Build script: `build.ts` using esbuild API
+   - Three entry points: service-worker.ts, content-script.ts, popup.ts
+   - Output format: ESM (`format: 'esm'`)
+   - Target: ES2020 for modern Chrome
+   - Static files (HTML, CSS) copied to dist/ after bundling
+   - Scripts added to package.json: `build`, `build:dev`, `build:watch`
+
+5. **TypeScript Configuration Updates**
+   - Added `"DOM"` to lib array for DOM APIs
+   - Added `"types": ["chrome", "@types/bun"]` for Chrome extension types
+   - Installed `@types/chrome` for chrome.* API types
+   - Installed `esbuild` for bundling
+
+6. **Content Script Architecture**
+   - Runs on target sites via `content_scripts` in manifest
+   - Extracts main content using site-specific selectors
+   - Sends content to service worker for analysis
+   - Displays analysis result as floating badge on page
+   - Listens for messages from popup/service worker
+
+7. **Service Worker Architecture**
+   - Handles extension lifecycle (installation, updates)
+   - Manages settings via chrome.storage.sync
+   - Routes messages between content scripts and popup
+   - Will create offscreen document for ML inference (TODO)
+   - Monitors tab updates for target sites
+
+8. **Popup UI**
+   - Simple toggle for enable/disable
+   - Lists 7 supported sites
+   - Shows current status
+   - Communicates with service worker for settings
+
+### Successful Patterns
+
+- **TDD Approach**: Write manifest.test.ts first, then create manifest.json
+- **Build Verification**: Run `bun run build` to verify bundling works
+- **Test Verification**: Run `npx vitest` to verify manifest schema
+- **Modular Structure**: Separate directories for background, content, popup
+- **Type Safety**: Use @types/chrome for full Chrome API typing
+
+### Build Commands
+
+```bash
+bun run build          # Production build (minified)
+bun run build:dev      # Development build (with sourcemaps)
+bun run build:watch    # Watch mode for development
+```
+
+### Testing Commands
+
+```bash
+npx vitest run src/__tests__/manifest.test.ts  # Run manifest tests
+bun test                                        # Run all tests
+```
+
+### Chrome Extension Loading
+
+1. Navigate to `chrome://extensions/`
+2. Enable "Developer mode" (top right)
+3. Click "Load unpacked"
+4. Select project root directory (not dist/)
+5. Extension will load with manifest.json and dist/ files
+
+### Known Limitations
+
+- Icons not yet created (manifest references icons/ directory)
+- ML inference not implemented (service worker returns mock data)
+- Offscreen document not created yet (needed for Transformers.js)
+- Content extraction selectors may need refinement per site
+
+### Next Steps for Future Tasks
+
+- Create placeholder icons (16x16, 48x48, 128x128)
+- Implement offscreen document for ML inference
+- Integrate Transformers.js for AI content detection
+- Refine content extraction selectors for each target site
+- Add error handling and logging
+- Implement badge icon updates based on analysis results
+
