@@ -2,6 +2,9 @@
 // Runs on target blog/news sites to extract and analyze content
 
 import { isArticlePage, extractArticleContent, getSiteConfig } from './site-detector';
+import { extractText, cleanText, validateLength } from './extractor';
+import { analyzeContent as performAnalysis } from './analyzer';
+import type { AnalysisResult } from './analyzer';
 
 console.log('Fake Content Radar content script loaded');
 
@@ -48,26 +51,29 @@ async function analyzeContent() {
   }
 
   console.log('Content extracted, length:', content.length);
+
+  // Clean and validate text
+  const cleaned = cleanText(content);
+  if (!validateLength(cleaned)) {
+    console.log('Content too short for analysis (< 100 characters)');
+    return;
+  }
+
+  console.log('Content cleaned, length:', cleaned.length);
   lastAnalyzedUrl = currentUrl;
 
-  chrome.runtime.sendMessage(
-    {
-      type: 'ANALYZE_TEXT',
-      text: content.substring(0, 5000),
-    },
-    (response) => {
-      if (response?.success) {
-        console.log('Analysis result:', response.result);
-        displayAnalysisResult(response.result);
-      } else {
-        console.error('Analysis failed:', response?.error);
-      }
-    }
-  );
+  try {
+    // Perform analysis using analyzer module
+    const result = await performAnalysis(cleaned);
+    console.log('Analysis result:', result);
+    displayAnalysisResult(result);
+  } catch (error) {
+    console.error('Analysis failed:', error);
+  }
 }
 
 // Display analysis result on the page
-function displayAnalysisResult(result: { score: number; isAI: boolean }) {
+function displayAnalysisResult(result: AnalysisResult) {
   // Remove existing badge if any
   const existingBadge = document.getElementById('fake-content-radar-badge');
   if (existingBadge) {

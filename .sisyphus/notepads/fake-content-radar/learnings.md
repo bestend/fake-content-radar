@@ -419,3 +419,169 @@ To verify in Chrome:
 6. Test SPA navigation (if applicable)
 7. Verify no analysis on home/list pages
 
+
+---
+
+## Task 8: Text Extraction and Analysis Pipeline
+
+### Key Findings
+
+1. **Text Extraction Strategy**
+   - Extract text from DOM elements using `textContent`
+   - Clone elements before processing to avoid DOM side effects
+   - Remove `<pre>` and `<code>` tags during extraction (not just cleaning)
+   - This prevents code blocks from appearing in extracted text at all
+
+2. **Text Cleaning Pipeline**
+   - Remove markdown code blocks (triple backticks): `\`\`\`[\s\S]*?\`\`\``
+   - Remove inline code (single backticks): `` `([^`]+)` ``
+   - Decode HTML entities: `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;`, `&nbsp;`
+   - Normalize line breaks: Convert `\r\n`, `\r`, `\n` to single space
+   - Collapse multiple spaces to single space
+   - Trim leading/trailing whitespace
+
+3. **Length Validation**
+   - Minimum: 100 characters (as specified in plan)
+   - Validation happens AFTER cleaning
+   - Character count, not byte count (important for Korean text)
+   - Reject analysis for text < 100 chars to avoid false positives
+
+4. **Text Truncation**
+   - Maximum: 2000 characters (≈ 512 tokens for DeBERTa)
+   - Smart truncation strategy:
+     1. Try sentence boundary (`. `) if found in last 30% (0.7 threshold)
+     2. Try word boundary (space) if found anywhere
+     3. Hard truncate if no boundaries found
+   - Always trim result after truncation
+
+5. **Analysis Coordination**
+   - `analyzer.ts` coordinates the full pipeline:
+     1. Clean text
+     2. Validate length (throw error if < 100 chars)
+     3. Truncate to max length
+     4. Send to service worker via `chrome.runtime.sendMessage`
+   - Returns `Promise<AnalysisResult>` with `score` and `isAI` fields
+   - Handles errors from service worker gracefully
+
+6. **Content Script Integration**
+   - Import `extractText`, `cleanText`, `validateLength` from extractor
+   - Import `analyzeContent` and `AnalysisResult` from analyzer
+   - Use analyzer's `analyzeContent()` instead of manual message sending
+   - Early exit if content < 100 chars after cleaning
+   - Display result using existing `displayAnalysisResult()` function
+
+7. **TDD Approach**
+   - Created 34 tests covering all edge cases:
+     - Text extraction (4 tests)
+     - Text cleaning (10 tests)
+     - Length validation (5 tests)
+     - Text truncation (6 tests)
+     - Analysis coordination (7 tests)
+     - Integration tests (2 tests)
+   - All tests pass before implementation complete
+   - Tests cover Korean text, code blocks, HTML entities, edge cases
+
+### Successful Patterns
+
+- **DOM Cloning**: Clone elements before removing code blocks to avoid page modification
+- **Early Code Removal**: Remove `<pre>` and `<code>` during extraction, not just cleaning
+- **Smart Truncation**: Prefer sentence boundaries, fall back to word boundaries
+- **Separation of Concerns**: 
+  - `extractor.ts`: Pure text processing functions
+  - `analyzer.ts`: Coordination and Chrome API interaction
+  - `content-script.ts`: High-level orchestration
+- **Type Safety**: Export `AnalysisResult` interface for consistent typing
+
+### File Structure
+
+```
+src/
+├── content/
+│   ├── extractor.ts            # Text processing (extract, clean, validate, truncate)
+│   ├── analyzer.ts             # Analysis coordination (send to service worker)
+│   ├── site-detector.ts        # Site detection and content extraction
+│   └── content-script.ts       # Main content script (uses all above)
+└── __tests__/
+    └── text-extraction.test.ts # 34 tests for extraction and analysis
+```
+
+### Build Output
+
+```
+dist/
+├── content-script.js           # 4.9kb (includes extractor + analyzer)
+├── service-worker.js           # 2.0kb
+├── popup.js                    # 579b
+└── offscreen.js                # 609b
+```
+
+### Test Results
+
+- **Text extraction tests**: 34 pass, 0 fail
+- **All tests**: 88 pass, 0 fail (11 test files)
+- **Build**: Success, all files generated correctly
+
+### Edge Cases Handled
+
+1. **Empty content**: Returns empty string, fails validation
+2. **Very short articles**: Rejected at validation step (< 100 chars)
+3. **Code blocks**: Removed during extraction and cleaning
+4. **HTML entities**: Decoded to actual characters
+5. **Korean text**: Handled correctly (character count, not bytes)
+6. **Long text**: Truncated at smart boundaries (sentence > word > hard)
+7. **Multiple code blocks**: All removed via regex
+8. **Inline code**: Backticks removed, content preserved
+
+### Known Limitations
+
+- Truncation at 2000 chars may cut mid-sentence if no good boundary found
+- Code block removal is regex-based, may miss unusual formats
+- HTML entity decoding only covers common entities
+- No handling of special markdown syntax (tables, lists, etc.)
+
+### Next Steps for Task 5 (ML Model Integration)
+
+- Replace offscreen document's placeholder (0.5) with real DeBERTa model
+- Install `@xenova/transformers` for browser-based ML inference
+- Load model: `microsoft/deberta-v3-base-tasksource-nli` or similar
+- Handle model loading time (show loading state)
+- Cache model after first load for performance
+
+### Pipeline Flow
+
+```
+Content Script:
+  1. extractArticleContent() from site-detector
+  2. cleanText() from extractor
+  3. validateLength() from extractor (min 100 chars)
+  4. analyzeContent() from analyzer
+     ↓
+Service Worker:
+  5. Receive ANALYZE_TEXT message
+  6. Forward to offscreen document
+     ↓
+Offscreen Document:
+  7. Run ML inference (currently placeholder 0.5)
+  8. Return probability
+     ↓
+Service Worker:
+  9. Apply threshold (0.7)
+  10. Return {score, isAI}
+     ↓
+Content Script:
+  11. displayAnalysisResult()
+  12. Show badge on page
+```
+
+### Testing Checklist
+
+To verify in Chrome:
+1. Load extension in chrome://extensions/
+2. Visit article page on supported site
+3. Check console: "Content extracted, length: [number]"
+4. Check console: "Content cleaned, length: [number]"
+5. Check console: "Analysis result: {score: 0.5, isAI: false}"
+6. Verify badge appears with result
+7. Test with very short article (< 100 chars) - should skip
+8. Test with article containing code blocks - should be removed
+

@@ -471,7 +471,7 @@ Phase 3: Polish & Publish
 
 ---
 
-- [ ] 8. Text Extraction and Analysis Pipeline
+- [x] 8. Text Extraction and Analysis Pipeline
 
   **What to do**:
   - Extract article text from page
