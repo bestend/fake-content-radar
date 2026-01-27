@@ -40,3 +40,4 @@ onnx_model_final/
 
 # Sisyphus work files
 .sisyphus/
+*.zip
