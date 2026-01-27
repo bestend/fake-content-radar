@@ -45,17 +45,113 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
-// Text analysis handler (will use offscreen document for ML inference)
+// Offscreen document management
+const OFFSCREEN_DOCUMENT_PATH = 'offscreen.html';
+let creatingOffscreen: Promise<void> | null = null;
+
+/**
+ * Check if offscreen document exists
+ */
+async function hasOffscreenDocument(): Promise<boolean> {
+  const offscreenUrl = chrome.runtime.getURL(OFFSCREEN_DOCUMENT_PATH);
+  
+  // Use runtime.getContexts for Chrome 116+
+  if ('getContexts' in chrome.runtime) {
+    const contexts = await chrome.runtime.getContexts({
+      contextTypes: ['OFFSCREEN_DOCUMENT'],
+      documentUrls: [offscreenUrl],
+    });
+    return contexts.length > 0;
+  }
+  
+  // Fallback for older Chrome versions
+  const matchedClients = await (self as any).clients.matchAll();
+  return matchedClients.some((client: any) => client.url === offscreenUrl);
+}
+
+/**
+ * Setup offscreen document (singleton pattern)
+ * Ensures only one offscreen document exists at a time
+ */
+async function setupOffscreenDocument(): Promise<void> {
+  const exists = await hasOffscreenDocument();
+  
+  if (exists) {
+    console.log('Offscreen document already exists');
+    return;
+  }
+  
+  // Prevent concurrent creation
+  if (creatingOffscreen) {
+    console.log('Waiting for offscreen document creation...');
+    await creatingOffscreen;
+    return;
+  }
+  
+  console.log('Creating offscreen document...');
+  creatingOffscreen = chrome.offscreen.createDocument({
+    url: OFFSCREEN_DOCUMENT_PATH,
+    reasons: [chrome.offscreen.Reason.DOM_SCRAPING],
+    justification: 'Run ML inference using Transformers.js for AI content detection',
+  });
+  
+  await creatingOffscreen;
+  creatingOffscreen = null;
+  console.log('Offscreen document created');
+}
+
+/**
+ * Close offscreen document
+ */
+async function closeOffscreenDocument(): Promise<void> {
+  const exists = await hasOffscreenDocument();
+  
+  if (exists) {
+    console.log('Closing offscreen document...');
+    await chrome.offscreen.closeDocument();
+    console.log('Offscreen document closed');
+  }
+}
+
+/**
+ * Text analysis handler using offscreen document for ML inference
+ */
 async function handleTextAnalysis(text: string): Promise<{ score: number; isAI: boolean }> {
-  // TODO: Implement offscreen document creation and ML inference
-  // For now, return mock data
   console.log('Analyzing text:', text.substring(0, 100));
   
-  // Mock analysis result
-  return {
-    score: 0.5,
-    isAI: false,
-  };
+  try {
+    // Ensure offscreen document exists
+    await setupOffscreenDocument();
+    
+    // Send analysis request to offscreen document
+    const response = await chrome.runtime.sendMessage({
+      type: 'ANALYZE_TEXT',
+      text,
+    });
+    
+    if (response && response.type === 'ANALYSIS_RESULT') {
+      const probability = response.probability;
+      const threshold = 0.7; // TODO: Get from settings
+      
+      return {
+        score: probability,
+        isAI: probability >= threshold,
+      };
+    }
+    
+    // Fallback if response is invalid
+    console.warn('Invalid response from offscreen document:', response);
+    return {
+      score: 0.5,
+      isAI: false,
+    };
+  } catch (error) {
+    console.error('Error in text analysis:', error);
+    return {
+      score: 0.5,
+      isAI: false,
+    };
+  }
 }
 
 // Tab update handler - inject content script if needed

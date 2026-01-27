@@ -281,7 +281,7 @@ Phase 3: Polish & Publish
 
 ---
 
-- [ ] 4. Offscreen Document for ML Inference
+- [x] 4. Offscreen Document for ML Inference
 
   **What to do**:
   - Create offscreen document HTML

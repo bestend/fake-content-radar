@@ -47,6 +47,13 @@ const popupBuild = esbuild.build({
   outfile: 'dist/popup.js',
 });
 
+// Build offscreen document script
+const offscreenBuild = esbuild.build({
+  ...commonOptions,
+  entryPoints: ['src/offscreen/offscreen.ts'],
+  outfile: 'dist/offscreen.js',
+});
+
 // Copy static files
 function copyStaticFiles() {
   console.log('Copying static files...');
@@ -56,6 +63,9 @@ function copyStaticFiles() {
   
   // Copy popup CSS
   copyFileSync('src/popup/popup.css', 'dist/popup.css');
+  
+  // Copy offscreen HTML
+  copyFileSync('src/offscreen/offscreen.html', 'dist/offscreen.html');
   
   console.log('Static files copied');
 }
@@ -67,6 +77,7 @@ async function build() {
       serviceWorkerBuild,
       contentScriptBuild,
       popupBuild,
+      offscreenBuild,
     ]);
     
     copyStaticFiles();
@@ -104,6 +115,11 @@ if (watch) {
       ...commonOptions,
       entryPoints: ['src/popup/popup.ts'],
       outfile: 'dist/popup.js',
+    }),
+    esbuild.context({
+      ...commonOptions,
+      entryPoints: ['src/offscreen/offscreen.ts'],
+      outfile: 'dist/offscreen.js',
     }),
   ]).then(async (contexts) => {
     await Promise.all(contexts.map(ctx => ctx.watch()));
