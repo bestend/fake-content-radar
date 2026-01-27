@@ -4,7 +4,7 @@
 import { isArticlePage, extractArticleContent, getSiteConfig } from './site-detector';
 import { extractText, cleanText, validateLength } from './extractor';
 import { analyzeContent as performAnalysis } from './analyzer';
-import type { AnalysisResult } from './analyzer';
+import { createBadge, updateBadge, showLoading, showError, removeBadge } from './badge';
 
 console.log('Fake Content Radar content script loaded');
 
@@ -36,11 +36,13 @@ async function analyzeContent() {
   const enabled = await isExtensionEnabled();
   if (!enabled) {
     console.log('Extension is disabled');
+    removeBadge();
     return;
   }
 
   if (!isArticlePage()) {
     console.log('Not an article page, skipping analysis');
+    removeBadge();
     return;
   }
 
@@ -63,52 +65,15 @@ async function analyzeContent() {
   lastAnalyzedUrl = currentUrl;
 
   try {
+    showLoading();
     // Perform analysis using analyzer module
     const result = await performAnalysis(cleaned);
     console.log('Analysis result:', result);
-    displayAnalysisResult(result);
+    updateBadge(result);
   } catch (error) {
     console.error('Analysis failed:', error);
+    showError();
   }
-}
-
-// Display analysis result on the page
-function displayAnalysisResult(result: AnalysisResult) {
-  // Remove existing badge if any
-  const existingBadge = document.getElementById('fake-content-radar-badge');
-  if (existingBadge) {
-    existingBadge.remove();
-  }
-
-  // Create badge element
-  const badge = document.createElement('div');
-  badge.id = 'fake-content-radar-badge';
-  badge.style.cssText = `
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    padding: 12px 16px;
-    background: ${result.isAI ? '#ff4444' : '#44ff44'};
-    color: white;
-    border-radius: 8px;
-    font-family: sans-serif;
-    font-size: 14px;
-    font-weight: bold;
-    z-index: 10000;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-  `;
-  badge.textContent = result.isAI
-    ? `⚠️ AI 생성 가능성: ${Math.round(result.score * 100)}%`
-    : `✓ 사람이 작성한 콘텐츠`;
-
-  document.body.appendChild(badge);
-
-  // Auto-hide after 5 seconds
-  setTimeout(() => {
-    badge.style.transition = 'opacity 0.5s';
-    badge.style.opacity = '0';
-    setTimeout(() => badge.remove(), 500);
-  }, 5000);
 }
 
 // Setup MutationObserver for SPA navigation

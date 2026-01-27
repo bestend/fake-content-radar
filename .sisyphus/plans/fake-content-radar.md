@@ -370,7 +370,7 @@ Phase 3: Polish & Publish
 
 ---
 
-- [ ] 6. Floating Badge UI Component
+- [x] 6. Floating Badge UI Component
 
   **What to do**:
   - Create Shadow DOM badge component

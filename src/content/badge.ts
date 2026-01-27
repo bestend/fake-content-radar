@@ -1,0 +1,111 @@
+import type { AnalysisResult } from './analyzer';
+
+const BADGE_ID = 'fake-content-radar-badge';
+
+export function createBadge(): void {
+  if (document.getElementById(BADGE_ID)) return;
+
+  const host = document.createElement('div');
+  host.id = BADGE_ID;
+  Object.assign(host.style, {
+    position: 'fixed',
+    bottom: '20px',
+    right: '20px',
+    zIndex: '999999',
+  });
+
+  const shadow = host.attachShadow({ mode: 'open' });
+  const style = document.createElement('style');
+  style.textContent = `
+    .badge {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      color: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      transition: background-color 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 80px;
+      font-weight: 500;
+    }
+    .loading {
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+  `;
+
+  const badge = document.createElement('div');
+  badge.className = 'badge';
+  
+  shadow.appendChild(style);
+  shadow.appendChild(badge);
+  document.body.appendChild(host);
+}
+
+export function updateBadge(result: AnalysisResult): void {
+  const host = document.getElementById(BADGE_ID);
+  if (!host || !host.shadowRoot) {
+    createBadge();
+    return updateBadge(result);
+  }
+
+  const badge = host.shadowRoot.querySelector('.badge') as HTMLElement;
+  if (!badge) return;
+
+  const percentage = Math.round(result.score * 100);
+  
+  if (result.score >= 0.8) {
+    badge.style.backgroundColor = '#ef4444';
+  } else if (result.score >= 0.5) {
+    badge.style.backgroundColor = '#eab308';
+  } else {
+    badge.style.backgroundColor = '#22c55e';
+  }
+
+  badge.textContent = `AI: ${percentage}%`;
+  badge.classList.remove('loading');
+}
+
+export function showLoading(): void {
+  const host = document.getElementById(BADGE_ID);
+  if (!host || !host.shadowRoot) {
+    createBadge();
+    return showLoading();
+  }
+
+  const badge = host.shadowRoot.querySelector('.badge') as HTMLElement;
+  if (!badge) return;
+
+  badge.style.backgroundColor = '#3b82f6';
+  badge.textContent = '분석중...';
+  badge.classList.add('loading');
+}
+
+export function showError(): void {
+  const host = document.getElementById(BADGE_ID);
+  if (!host || !host.shadowRoot) {
+    createBadge();
+    return showError();
+  }
+
+  const badge = host.shadowRoot.querySelector('.badge') as HTMLElement;
+  if (!badge) return;
+
+  badge.style.backgroundColor = '#6b7280';
+  badge.textContent = '오류';
+  badge.classList.remove('loading');
+}
+
+export function removeBadge(): void {
+  const host = document.getElementById(BADGE_ID);
+  if (host) {
+    host.remove();
+  }
+}
