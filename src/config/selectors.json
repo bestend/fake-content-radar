@@ -8,10 +8,10 @@
   },
   "tistory.com": {
     "patterns": [".tistory.com"],
-    "article": ".article-view",
-    "title": ".title_area",
-    "content": ".contents_style",
-    "exclude": [".another_category", ".area_tag"]
+    "article": ".area_view, .article-view, .tt_article_useless_p_margin",
+    "title": ".title_area, .tit_post",
+    "content": ".contents_style, .tt_article_useless_p_margin",
+    "exclude": [".another_category", ".area_tag", ".revenue_unit_wrap"]
   },
   "blog.naver.com": {
     "patterns": ["blog.naver.com"],
@@ -43,9 +43,9 @@
   },
   "wordpress.com": {
     "patterns": [".wordpress.com", "wp-content"],
-    "article": ".entry-content",
-    "title": ".entry-title",
-    "content": ".entry-content",
-    "exclude": [".sharedaddy", ".jp-relatedposts"]
+    "article": "article, .entry-content, .post-content, .hentry",
+    "title": ".entry-title, h1",
+    "content": ".post-content, .entry-content, article",
+    "exclude": [".sharedaddy", ".jp-relatedposts", ".comments-area"]
   }
 }
