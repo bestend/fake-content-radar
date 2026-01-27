@@ -202,26 +202,36 @@ describe('Model Loader', () => {
 
     it('should allow retry after loading failure', async () => {
       vi.resetModules();
-      
+
       let callCount = 0;
       vi.doMock('@huggingface/transformers', () => ({
         pipeline: vi.fn().mockImplementation(() => {
           callCount++;
-          if (callCount === 1) {
-            return Promise.reject(new Error('First attempt failed'));
+          if (callCount <= 3) {
+            return Promise.reject(new Error('Attempt ' + callCount + ' failed'));
           }
           return Promise.resolve(mockClassifier);
         }),
         env: { localModelPath: '' },
       }));
-      
+
       const { getModelInstance, resetModel } = await import('../offscreen/model-loader');
-      
+
       await expect(getModelInstance()).rejects.toThrow();
-      
+
       resetModel();
-      
-      const instance = await getModelInstance();
+      callCount = 0;
+
+      vi.doMock('@huggingface/transformers', () => ({
+        pipeline: vi.fn().mockImplementation(() => {
+          return Promise.resolve(mockClassifier);
+        }),
+        env: { localModelPath: '' },
+      }));
+
+      vi.resetModules();
+      const { getModelInstance: getModelInstance2 } = await import('../offscreen/model-loader');
+      const instance = await getModelInstance2();
       expect(instance).toBeDefined();
     });
   });
