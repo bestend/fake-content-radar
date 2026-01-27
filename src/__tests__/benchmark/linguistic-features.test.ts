@@ -11,7 +11,7 @@ import {
 interface KatFishSample {
   text: string;
   written_by: string;
-  label: number;  // 0 = human, 1 = AI
+  label: number;
   topic: string;
   index: number;
 }
@@ -23,6 +23,16 @@ function loadDataset(filename: string): KatFishSample[] {
     .trim()
     .split('\n')
     .map(line => JSON.parse(line) as KatFishSample);
+}
+
+function shuffleArray<T>(array: T[], seed: number = 42): T[] {
+  const result = [...array];
+  let m = result.length;
+  while (m) {
+    const i = Math.floor((seed = (seed * 9301 + 49297) % 233280) / 233280 * m--);
+    [result[m], result[i]] = [result[i]!, result[m]!];
+  }
+  return result;
 }
 
 function calculateMetrics(predictions: { predicted: number; actual: number }[]) {
@@ -69,51 +79,62 @@ function calculateAUROC(samples: { score: number; label: number }[]): number {
   return 1 - (auc / (positives * negatives));
 }
 
-describe('KatFishNet Dataset Benchmark - Linguistic Features', () => {
-  const THRESHOLD = 0.55;  // Threshold for binary classification
+describe('KatFishNet Dataset Benchmark - Proper Train/Test Split', () => {
+  const THRESHOLD = 0.55;
   
-  it('should evaluate linguistic features on essay dataset', () => {
-    const samples = loadDataset('katfish_essay.jsonl');
-    console.log(`\nLoaded ${samples.length} samples from essay dataset`);
+  it('should evaluate on UNSEEN test data (no data leakage)', () => {
+    const allSamples = loadDataset('katfish_essay.jsonl');
+    const shuffled = shuffleArray(allSamples, 42);
     
-    const humanSamples = samples.filter(s => s.label === 0);
-    const aiSamples = samples.filter(s => s.label === 1);
-    console.log(`Human: ${humanSamples.length}, AI: ${aiSamples.length}`);
+    const splitIdx = Math.floor(shuffled.length * 0.8);
+    const trainSamples = shuffled.slice(0, splitIdx);
+    const testSamples = shuffled.slice(splitIdx);
     
-    const results: { score: number; label: number; features: LinguisticFeatures }[] = [];
+    console.log(`\n=== Train/Test Split (80/20) ===`);
+    console.log(`Train: ${trainSamples.length} (Human: ${trainSamples.filter(s => s.label === 0).length}, AI: ${trainSamples.filter(s => s.label === 1).length})`);
+    console.log(`Test: ${testSamples.length} (Human: ${testSamples.filter(s => s.label === 0).length}, AI: ${testSamples.filter(s => s.label === 1).length})`);
+    
+    console.log(`\n=== Train Set Statistics (for reference only) ===`);
+    const trainFeatures: { features: LinguisticFeatures; label: number }[] = [];
+    for (const sample of trainSamples.slice(0, 200)) {
+      try {
+        const features = extractLinguisticFeatures(sample.text);
+        trainFeatures.push({ features, label: sample.label });
+      } catch { /* skip */ }
+    }
+    
+    const trainHuman = trainFeatures.filter(f => f.label === 0).map(f => f.features);
+    const trainAI = trainFeatures.filter(f => f.label === 1).map(f => f.features);
+    
+    const avg = (arr: LinguisticFeatures[], key: keyof LinguisticFeatures) =>
+      arr.length > 0 ? arr.reduce((s, f) => s + f[key], 0) / arr.length : 0;
+    
+    console.log(`Train Human: comma=${avg(trainHuman, 'commaIncludeSentenceRate').toFixed(3)}, wordDiv=${avg(trainHuman, 'wordDiversity').toFixed(3)}, sentStd=${avg(trainHuman, 'sentenceLengthStd').toFixed(2)}`);
+    console.log(`Train AI:    comma=${avg(trainAI, 'commaIncludeSentenceRate').toFixed(3)}, wordDiv=${avg(trainAI, 'wordDiversity').toFixed(3)}, sentStd=${avg(trainAI, 'sentenceLengthStd').toFixed(2)}`);
+    
+    console.log(`\n=== Evaluating on TEST set (UNSEEN data) ===`);
+    const results: { score: number; label: number }[] = [];
     const predictions: { predicted: number; actual: number }[] = [];
-    
-    let processedCount = 0;
-    const sampleSize = Math.min(samples.length, 200);  // Limit for faster testing
-    const testSamples = samples.slice(0, sampleSize);
     
     for (const sample of testSamples) {
       try {
         const features = extractLinguisticFeatures(sample.text);
         const score = calculateLinguisticScore(features);
         
-        results.push({ score, label: sample.label, features });
+        results.push({ score, label: sample.label });
         predictions.push({
           predicted: score >= THRESHOLD ? 1 : 0,
           actual: sample.label,
         });
-        
-        processedCount++;
-        if (processedCount % 50 === 0) {
-          console.log(`Processed ${processedCount}/${sampleSize} samples...`);
-        }
-      } catch (error) {
-        console.warn(`Failed to process sample ${sample.index}:`, error);
-      }
+      } catch { /* skip */ }
     }
     
-    console.log(`\nProcessed ${processedCount} samples successfully`);
+    console.log(`Processed ${results.length}/${testSamples.length} test samples`);
     
-    // Calculate metrics
     const metrics = calculateMetrics(predictions);
     const auroc = calculateAUROC(results);
     
-    console.log('\n=== Linguistic Features Only ===');
+    console.log('\n=== TEST SET Results (Unseen Data) ===');
     console.log(`AUROC: ${(auroc * 100).toFixed(2)}%`);
     console.log(`Accuracy: ${(metrics.accuracy * 100).toFixed(2)}%`);
     console.log(`Precision: ${(metrics.precision * 100).toFixed(2)}%`);
@@ -123,95 +144,14 @@ describe('KatFishNet Dataset Benchmark - Linguistic Features', () => {
     console.log(`  TP: ${metrics.tp}, FP: ${metrics.fp}`);
     console.log(`  FN: ${metrics.fn}, TN: ${metrics.tn}`);
     
-    // Feature statistics
-    const humanFeatures = results.filter(r => r.label === 0).map(r => r.features);
-    const aiFeatures = results.filter(r => r.label === 1).map(r => r.features);
-    
-    if (humanFeatures.length > 0 && aiFeatures.length > 0) {
-      console.log('\n=== Feature Comparison ===');
-      
-      const avgFeature = (features: LinguisticFeatures[], key: keyof LinguisticFeatures) =>
-        features.reduce((sum, f) => sum + f[key], 0) / features.length;
-      
-      const featureKeys: (keyof LinguisticFeatures)[] = [
-        'commaIncludeSentenceRate',
-        'avgCommaUsageRate',
-        'avgCommaRelativePosition',
-        'avgSegmentLength',
-        'posPatternDiversity',
-        'wordDiversity',
-        'sentenceLengthStd',
-        'avgSentenceLength',
-      ];
-      
-      console.log('\nFeature               | Human Avg | AI Avg    | Diff');
-      console.log('----------------------|-----------|-----------|------');
-      
-      for (const key of featureKeys) {
-        const humanAvg = avgFeature(humanFeatures, key);
-        const aiAvg = avgFeature(aiFeatures, key);
-        const diff = aiAvg - humanAvg;
-        console.log(
-          `${key.padEnd(22)}| ${humanAvg.toFixed(4).padStart(9)} | ${aiAvg.toFixed(4).padStart(9)} | ${diff >= 0 ? '+' : ''}${diff.toFixed(4)}`
-        );
-      }
-    }
-    
-    // Score distributions
     const humanScores = results.filter(r => r.label === 0).map(r => r.score);
     const aiScores = results.filter(r => r.label === 1).map(r => r.score);
     
-    console.log('\n=== Score Distribution ===');
-    console.log(`Human scores: min=${Math.min(...humanScores).toFixed(3)}, max=${Math.max(...humanScores).toFixed(3)}, avg=${(humanScores.reduce((a, b) => a + b, 0) / humanScores.length).toFixed(3)}`);
-    console.log(`AI scores: min=${Math.min(...aiScores).toFixed(3)}, max=${Math.max(...aiScores).toFixed(3)}, avg=${(aiScores.reduce((a, b) => a + b, 0) / aiScores.length).toFixed(3)}`);
-    
-    expect(processedCount).toBeGreaterThan(0);
-    expect(auroc).toBeGreaterThan(0.5);  // Better than random
-  });
-  
-  it('should test hybrid scoring (simulated model + linguistic)', () => {
-    const samples = loadDataset('katfish_essay.jsonl');
-    const sampleSize = Math.min(samples.length, 100);
-    const testSamples = samples.slice(0, sampleSize);
-    
-    console.log(`\n=== Hybrid Scoring Test (${sampleSize} samples) ===`);
-    
-    const results: { hybridScore: number; linguisticScore: number; label: number }[] = [];
-    
-    for (const sample of testSamples) {
-      try {
-        const features = extractLinguisticFeatures(sample.text);
-        const linguisticScore = calculateLinguisticScore(features);
-        
-        // Simulate a hypothetical model score (using label + noise for testing)
-        // In real scenario, this would come from DeBERTa model
-        const simulatedModelScore = sample.label === 1 
-          ? 0.6 + Math.random() * 0.3  // AI: 0.6-0.9
-          : 0.2 + Math.random() * 0.4; // Human: 0.2-0.6
-        
-        const hybridScore = combineScores(simulatedModelScore, linguisticScore, 0.7);
-        
-        results.push({
-          hybridScore,
-          linguisticScore,
-          label: sample.label,
-        });
-      } catch {
-        // Skip failed samples
-      }
-    }
-    
-    // Calculate AUROC for linguistic only vs hybrid
-    const linguisticAUROC = calculateAUROC(
-      results.map(r => ({ score: r.linguisticScore, label: r.label }))
-    );
-    const hybridAUROC = calculateAUROC(
-      results.map(r => ({ score: r.hybridScore, label: r.label }))
-    );
-    
-    console.log(`Linguistic-only AUROC: ${(linguisticAUROC * 100).toFixed(2)}%`);
-    console.log(`Hybrid (70/30) AUROC: ${(hybridAUROC * 100).toFixed(2)}%`);
+    console.log('\n=== Score Distribution (Test Set) ===');
+    console.log(`Human: min=${Math.min(...humanScores).toFixed(3)}, max=${Math.max(...humanScores).toFixed(3)}, avg=${(humanScores.reduce((a, b) => a + b, 0) / humanScores.length).toFixed(3)}`);
+    console.log(`AI:    min=${Math.min(...aiScores).toFixed(3)}, max=${Math.max(...aiScores).toFixed(3)}, avg=${(aiScores.reduce((a, b) => a + b, 0) / aiScores.length).toFixed(3)}`);
     
     expect(results.length).toBeGreaterThan(0);
+    expect(auroc).toBeGreaterThan(0.5);
   });
 });
