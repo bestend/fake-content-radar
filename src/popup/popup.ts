@@ -106,12 +106,19 @@ async function analyzeCurrentPage() {
     
     if (!tab?.id) throw new Error('탭을 찾을 수 없습니다.');
 
-    const response = await chrome.tabs.sendMessage(tab.id, { type: 'ANALYZE_PAGE' }) as AnalyzeResponse;
+    const responses = await sendMessageToAllFrames(tab.id, { type: 'ANALYZE_PAGE' });
+    
+    const validResponses = responses.filter(
+      (r): r is AnalyzeResponse => r?.success === true && typeof r.probability === 'number'
+    );
     
     analysisResult.classList.remove('hidden');
     
-    if (response?.success) {
-      const probability = response.probability || 0;
+    if (validResponses.length > 0) {
+      const bestResponse = validResponses.reduce((best, current) => 
+        (current.probability || 0) > (best.probability || 0) ? current : best
+      );
+      const probability = bestResponse.probability || 0;
       resultText.innerHTML = `AI 생성 확률: <strong>${probability}%</strong>`;
     } else {
       resultText.textContent = '분석 결과를 가져올 수 없습니다.';
@@ -125,6 +132,37 @@ async function analyzeCurrentPage() {
     btnText.textContent = '🔍 이 페이지 검사';
     loader.classList.add('hidden');
     analyzeBtn.disabled = false;
+  }
+}
+
+async function sendMessageToAllFrames(tabId: number, message: { type: string }): Promise<AnalyzeResponse[]> {
+  try {
+    const frames = await chrome.webNavigation.getAllFrames({ tabId });
+    
+    if (!frames || frames.length === 0) {
+      const response = await chrome.tabs.sendMessage(tabId, message);
+      return [response];
+    }
+
+    const messagePromises = frames.map(async (frame) => {
+      try {
+        const response = await chrome.tabs.sendMessage(tabId, message, { frameId: frame.frameId });
+        return response as AnalyzeResponse;
+      } catch {
+        return null;
+      }
+    });
+
+    const results = await Promise.all(messagePromises);
+    return results.filter((r): r is AnalyzeResponse => r !== null);
+  } catch (error) {
+    console.error('Failed to send message to all frames:', error);
+    try {
+      const response = await chrome.tabs.sendMessage(tabId, message);
+      return [response];
+    } catch {
+      return [];
+    }
   }
 }
 

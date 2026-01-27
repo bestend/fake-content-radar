@@ -31,13 +31,14 @@ async function analyzeContent() {
   const enabled = await isExtensionEnabled();
   if (!enabled) {
     log('Extension is disabled');
-    removeBadge();
+    if (window === window.top) {
+      removeBadge();
+    }
     return;
   }
 
   if (!isArticlePage()) {
     log('Not an article page, skipping analysis');
-    removeBadge();
     return;
   }
 
@@ -69,10 +70,18 @@ async function analyzeContent() {
   }
 }
 
+const BADGE_ID = 'fake-content-radar-badge';
+
 function setupMutationObserver() {
   let urlCheckTimer: number | null = null;
 
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((mutations) => {
+    const isBadgeChange = mutations.every((m) => {
+      const target = m.target as HTMLElement;
+      return target.id === BADGE_ID || target.closest?.(`#${BADGE_ID}`);
+    });
+    if (isBadgeChange) return;
+
     if (urlCheckTimer) {
       clearTimeout(urlCheckTimer);
     }

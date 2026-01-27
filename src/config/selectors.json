@@ -22,10 +22,10 @@
   },
   "cafe.naver.com": {
     "patterns": ["cafe.naver.com"],
-    "article": ".ArticleContentBox",
-    "title": ".title_text",
+    "article": ".article_viewer, .ArticleContentBox",
+    "title": ".title_text, .ArticleTitle",
     "content": ".article_viewer",
-    "exclude": [".CommentBox", ".button_area"]
+    "exclude": [".CommentBox", ".button_area", ".ReplyBox"]
   },
   "velog.io": {
     "patterns": ["velog.io"],

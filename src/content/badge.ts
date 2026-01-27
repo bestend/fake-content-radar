@@ -2,10 +2,22 @@ import type { AnalysisResult } from './analyzer';
 
 const BADGE_ID = 'fake-content-radar-badge';
 
-export function createBadge(): void {
-  if (document.getElementById(BADGE_ID)) return;
+function getTargetDocument(): Document {
+  try {
+    if (window.top && window.top.document) {
+      return window.top.document;
+    }
+  } catch (_) {
+    void _;
+  }
+  return document;
+}
 
-  const host = document.createElement('div');
+export function createBadge(): void {
+  const targetDoc = getTargetDocument();
+  if (targetDoc.getElementById(BADGE_ID)) return;
+
+  const host = targetDoc.createElement('div');
   host.id = BADGE_ID;
   Object.assign(host.style, {
     position: 'fixed',
@@ -15,7 +27,7 @@ export function createBadge(): void {
   });
 
   const shadow = host.attachShadow({ mode: 'open' });
-  const style = document.createElement('style');
+  const style = targetDoc.createElement('style');
   style.textContent = `
     .badge {
       padding: 8px 16px;
@@ -41,16 +53,17 @@ export function createBadge(): void {
     }
   `;
 
-  const badge = document.createElement('div');
+  const badge = targetDoc.createElement('div');
   badge.className = 'badge';
   
   shadow.appendChild(style);
   shadow.appendChild(badge);
-  document.body.appendChild(host);
+  targetDoc.body.appendChild(host);
 }
 
 export function updateBadge(result: AnalysisResult): void {
-  const host = document.getElementById(BADGE_ID);
+  const targetDoc = getTargetDocument();
+  const host = targetDoc.getElementById(BADGE_ID);
   if (!host || !host.shadowRoot) {
     createBadge();
     return updateBadge(result);
@@ -74,7 +87,8 @@ export function updateBadge(result: AnalysisResult): void {
 }
 
 export function showLoading(): void {
-  const host = document.getElementById(BADGE_ID);
+  const targetDoc = getTargetDocument();
+  const host = targetDoc.getElementById(BADGE_ID);
   if (!host || !host.shadowRoot) {
     createBadge();
     return showLoading();
@@ -89,7 +103,8 @@ export function showLoading(): void {
 }
 
 export function showError(): void {
-  const host = document.getElementById(BADGE_ID);
+  const targetDoc = getTargetDocument();
+  const host = targetDoc.getElementById(BADGE_ID);
   if (!host || !host.shadowRoot) {
     createBadge();
     return showError();
@@ -104,7 +119,8 @@ export function showError(): void {
 }
 
 export function removeBadge(): void {
-  const host = document.getElementById(BADGE_ID);
+  const targetDoc = getTargetDocument();
+  const host = targetDoc.getElementById(BADGE_ID);
   if (host) {
     host.remove();
   }
