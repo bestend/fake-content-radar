@@ -67,6 +67,21 @@ function copyStaticFiles() {
   // Copy offscreen HTML
   copyFileSync('src/offscreen/offscreen.html', 'dist/offscreen.html');
   
+  // Copy WASM files for Transformers.js ONNX runtime
+  console.log('Copying WASM files...');
+  const wasmFiles = [
+    'ort-wasm-simd-threaded.jsep.wasm',
+    'ort-wasm-simd-threaded.jsep.mjs',
+  ];
+  for (const file of wasmFiles) {
+    const src = join('node_modules/@huggingface/transformers/dist', file);
+    const dest = join('dist', file);
+    if (existsSync(src)) {
+      copyFileSync(src, dest);
+      console.log(`  Copied ${file}`);
+    }
+  }
+  
   console.log('Static files copied');
 }
 

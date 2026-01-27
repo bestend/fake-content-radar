@@ -51,7 +51,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 // Offscreen document management
-const OFFSCREEN_DOCUMENT_PATH = 'offscreen.html';
+const OFFSCREEN_DOCUMENT_PATH = 'dist/offscreen.html';
 let creatingOffscreen: Promise<void> | null = null;
 
 /**

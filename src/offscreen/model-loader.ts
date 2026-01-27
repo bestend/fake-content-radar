@@ -1,13 +1,16 @@
 import { pipeline, env, type TextClassificationPipeline } from '@huggingface/transformers';
 import { ModelLoadError, log, logError, withRetry } from '../lib/errors';
 
-export const MODEL_ID = 'hyun5ooo/deberta-v3-base-korean-ai-detect';
+export const MODEL_ID = 'bestend/deberta-korean-ai-detect-onnx';
 const MAX_RETRY_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1000;
 
 env.cacheDir = 'indexeddb://transformers-cache';
 env.allowRemoteModels = true;
 env.allowLocalModels = true;
+if (env.backends?.onnx?.wasm) {
+  env.backends.onnx.wasm.wasmPaths = chrome.runtime.getURL('dist/');
+}
 
 type ProgressInfo = { status: string; progress?: number; name?: string };
 export type ProgressCallback = (progress: ProgressInfo) => void;

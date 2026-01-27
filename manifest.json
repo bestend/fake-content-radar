@@ -16,8 +16,13 @@
     "https://cafe.naver.com/*",
     "https://velog.io/*",
     "https://*.kakao.com/*",
-    "https://*.wordpress.com/*"
+    "https://*.wordpress.com/*",
+    "https://cdn.jsdelivr.net/*",
+    "https://huggingface.co/*"
   ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
   "background": {
     "service_worker": "dist/service-worker.js",
     "type": "module"
@@ -51,5 +56,11 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "homepage_url": "https://github.com/bestend/fake-content-radar"
+  "homepage_url": "https://github.com/bestend/fake-content-radar",
+  "web_accessible_resources": [
+    {
+      "resources": ["dist/*.wasm", "dist/*.mjs"],
+      "matches": ["<all_urls>"]
+    }
+  ]
 }
