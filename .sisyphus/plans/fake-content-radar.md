@@ -149,7 +149,7 @@ Phase 3: Polish & Publish
 
 ### Phase 0: Model Preparation
 
-- [ ] 1. ONNX Model Conversion and Quantization
+- [x] 1. ONNX Model Conversion and Quantization
 
   **What to do**:
   - Convert `hyun5ooo/deberta-v3-base-korean-ai-detect` from safetensors to ONNX

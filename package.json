@@ -23,6 +23,7 @@
     "typescript": "^5"
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
     "playwright": "^1.58.0"
   }
 }

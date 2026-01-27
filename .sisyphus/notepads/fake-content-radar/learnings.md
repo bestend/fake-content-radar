@@ -585,3 +585,85 @@ To verify in Chrome:
 7. Test with very short article (< 100 chars) - should skip
 8. Test with article containing code blocks - should be removed
 
+
+---
+
+## Task 1: ONNX Model Conversion and Quantization
+
+### Key Findings
+
+1. **Model Source**
+   - Source: `hyun5ooo/deberta-v3-base-korean-ai-detect`
+   - Base model: `team-lucid/deberta-v3-base-korean` (DeBERTa v3 base Korean)
+   - Task: Binary text classification (Human vs AI detection)
+   - Original size: 541MB (safetensors)
+   - Parameters: 135M
+
+2. **Tokenizer Issue**
+   - The source model lacks tokenizer files on Hugging Face Hub
+   - Must download tokenizer from base model `team-lucid/deberta-v3-base-korean`
+   - Required files: `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`
+   - `spm.model` is NOT available in the base model repo
+
+3. **Conversion Process**
+   - Used `optimum-cli export onnx` for ONNX conversion
+   - Command: `optimum-cli export onnx --model <model_id> --task text-classification ./onnx_model`
+   - Resulted in 517MB ONNX model (same as safetensors size)
+   - FP32 ONNX has same size as original model
+
+4. **Quantization Results**
+   - Dynamic int8 quantization: 186MB (65% reduction)
+   - QInt8 and QUInt8 produce identical sizes
+   - `optimum-cli onnxruntime quantize --avx2` works for quantization
+   - Could not achieve 150MB target - 186MB is minimum for this model size
+   - Int8 is the smallest practical quantization without significant accuracy loss
+
+5. **Transformers.js Compatibility**
+   - Transformers.js expects ONNX files in `onnx/` subdirectory
+   - Directory structure: `model_dir/onnx/model.onnx` + `model_dir/tokenizer.json`
+   - Successfully tested with `@huggingface/transformers` pipeline
+   - Model correctly identifies AI-generated (LABEL_1) vs Human (LABEL_0) text
+   - dtype defaults to fp32 on CPU, can specify q8/q4 for smaller versions
+
+6. **Environment Setup**
+   - Used `uv venv` and `uv pip install` for Python environment
+   - Dependencies: `optimum[onnxruntime]`, `transformers`, `torch`
+   - Additional: `onnxscript` may be needed for newer torch versions
+   - Transformers.js conversion script (`scripts/convert.py`) has compatibility issues
+
+### Successful Patterns
+
+- **Tokenizer Fallback**: When model lacks tokenizer, use base model's tokenizer
+- **Quantization**: `optimum-cli onnxruntime quantize --avx2` for int8 quantization
+- **Directory Structure**: Place ONNX file in `onnx/` subdirectory for Transformers.js
+- **Testing**: Use Node.js with `@huggingface/transformers` to verify compatibility
+- **Size Expectations**: DeBERTa base (135M params) → 186MB int8 quantized is optimal
+
+### Final Model Sizes
+
+| Version | Size | Location |
+|---------|------|----------|
+| Original (safetensors) | 541MB | HuggingFace Hub |
+| ONNX FP32 | 517MB | onnx_model/ |
+| ONNX Int8 Quantized | 186MB | onnx_model_final/ |
+
+### Model Labels
+
+- **LABEL_0**: Human-written text
+- **LABEL_1**: AI-generated text
+
+### Known Limitations
+
+1. Model size (186MB) exceeds 150MB target but is minimum achievable
+2. Quantization beyond int8 (e.g., int4) may significantly degrade accuracy
+3. Browser loading may take 10-30 seconds depending on network
+4. For extension, model should be hosted on CDN or HuggingFace Hub
+
+### Next Steps for Task 5 (ML Model Integration)
+
+- Host quantized model on HuggingFace Hub or CDN
+- Load model in offscreen document using Transformers.js
+- Replace placeholder inference with actual model
+- Consider lazy loading and caching strategies
+- Show loading indicator during initial model download
+

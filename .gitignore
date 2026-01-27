@@ -32,3 +32,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # Finder (MacOS) folder config
 .DS_Store
+
+# ONNX model files (too large for git)
+onnx_model_final/
+*.onnx
+.venv/
