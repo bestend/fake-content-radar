@@ -554,7 +554,7 @@ Phase 3: Polish & Publish
 
 ---
 
-- [ ] 10. Privacy Policy Page
+- [x] 10. Privacy Policy Page
 
   **What to do**:
   - Create privacy policy explaining:
