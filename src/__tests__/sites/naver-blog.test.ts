@@ -14,18 +14,16 @@ describe('Naver Blog Site Detection', () => {
   it('should get correct site config for naver blog', () => {
     const config = getSiteConfig('blog.naver.com');
     expect(config).not.toBeNull();
-    expect(config?.article).toBe('#postViewArea');
+    expect(config?.article).toBe('.se-main-container');
     expect(config?.title).toBe('.se-title-text');
     expect(config?.content).toBe('.se-main-container');
   });
 
   it('should detect article page with valid content', () => {
     document.body.innerHTML = `
-      <div id="postViewArea">
+      <div class="se-main-container">
         <div class="se-title-text">Test Blog Post</div>
-        <div class="se-main-container">
-          ${'Blog post content here. '.repeat(20)}
-        </div>
+        ${'Blog post content here. '.repeat(20)}
       </div>
     `;
 
@@ -40,11 +38,9 @@ describe('Naver Blog Site Detection', () => {
 
   it('should extract article content excluding stickers', () => {
     document.body.innerHTML = `
-      <div id="postViewArea">
-        <div class="se-main-container">
-          <p>${'Main blog content. '.repeat(30)}</p>
-          <div class="se-sticker">Sticker content</div>
-        </div>
+      <div class="se-main-container">
+        <p>${'Main blog content. '.repeat(30)}</p>
+        <div class="se-sticker">Sticker content</div>
       </div>
     `;
 

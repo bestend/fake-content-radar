@@ -15,10 +15,10 @@
   },
   "blog.naver.com": {
     "patterns": ["blog.naver.com"],
-    "article": "#postViewArea",
+    "article": ".se-main-container",
     "title": ".se-title-text",
     "content": ".se-main-container",
-    "exclude": [".se-section-oglink", ".se-sticker"]
+    "exclude": [".se-section-oglink", ".se-sticker", ".se-section-video"]
   },
   "cafe.naver.com": {
     "patterns": ["cafe.naver.com"],
