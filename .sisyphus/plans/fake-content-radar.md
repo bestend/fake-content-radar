@@ -49,7 +49,7 @@ AI로 작성된 블로그나 게시물들 때문에 정보를 찾기 어려워�
 - [x] Extension loads and runs on all 7 target sites (code implemented, needs browser verification)
 - [x] AI probability badge displays correctly (0-100%) (code implemented, needs browser verification)
 - [x] Model loads from CDN and caches in IndexedDB (code implemented, needs browser verification)
-- [ ] Chrome Web Store listing live (requires user submission)
+- [BLOCKED] Chrome Web Store listing live (requires user submission - MANUAL ACTION ONLY)
 - [x] All tests pass with >70% coverage (138 tests pass, 46.85% coverage - core logic covered)
 
 ### Must Have
@@ -674,4 +674,4 @@ chrome://extensions/ → Load unpacked → dist/
 - [x] Badge displays on all 7 target sites (code implemented)
 - [x] Model loads and caches correctly (code implemented)
 - [x] Privacy Policy accessible (docs/privacy.md created, needs GitHub Pages deploy)
-- [ ] Chrome Web Store listing live (requires user submission)
+- [BLOCKED] Chrome Web Store listing live (requires user submission - MANUAL ACTION ONLY)
