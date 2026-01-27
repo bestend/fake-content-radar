@@ -667,3 +667,87 @@ To verify in Chrome:
 - Consider lazy loading and caching strategies
 - Show loading indicator during initial model download
 
+
+
+---
+
+## Task 5: Model Loading and Caching (Transformers.js Integration)
+
+### Key Findings
+
+1. **Transformers.js Integration**
+   - Package: `@huggingface/transformers` (v3.8.1)
+   - Pipeline API: `pipeline('text-classification', modelId, options)`
+   - Supports `dtype: 'q8'` for quantized model loading
+   - Built-in IndexedDB caching: `env.cacheDir = 'indexeddb://transformers-cache'`
+
+2. **Singleton Pattern for Model Instance**
+   - Global `modelInstance` variable holds single classifier
+   - Global `loadingPromise` prevents concurrent loading
+   - `getModelInstance()` returns cached instance or waits for loading
+   - `resetModel()` allows clearing for testing
+
+3. **Label Mapping**
+   - LABEL_0 = Human-written text
+   - LABEL_1 = AI-generated text
+   - For AI probability: return score directly if LABEL_1, else return (1 - score)
+
+4. **Error Handling**
+   - Model loading errors thrown to caller
+   - Classification errors caught and return 0.5 fallback
+   - Offscreen document catches errors and returns default probability
+
+5. **Build Configuration**
+   - Transformers.js bundled into offscreen.js (855.9kb)
+   - esbuild handles ESM bundling correctly
+   - No external config needed for WASM/ONNX runtime
+
+### File Structure
+
+```
+src/offscreen/
+├── offscreen.ts       # Message handler, imports from model-loader
+└── model-loader.ts    # Singleton model loading, classifyText()
+
+src/__tests__/
+└── model-loader.test.ts   # 16 tests for singleton, loading, inference
+```
+
+### Exported Functions (model-loader.ts)
+
+| Function | Description |
+|----------|-------------|
+| `getModelInstance()` | Returns singleton classifier, loads on first call |
+| `loadModelWithProgress(callback)` | Loads with progress tracking |
+| `classifyText(text)` | Returns AI probability (0-1) |
+| `isModelLoaded()` | Returns boolean loading status |
+| `resetModel()` | Clears singleton for testing |
+| `MODEL_ID` | Constant: 'hyun5ooo/deberta-v3-base-korean-ai-detect' |
+
+### Test Results
+
+- **model-loader tests**: 16 pass, 0 fail
+- **All tests**: 104 pass, 0 fail (12 test files)
+- **Build**: Success, offscreen.js = 855.9kb
+
+### Known Limitations
+
+1. First load downloads ~186MB model from Hugging Face Hub
+2. Model loading may take 10-30 seconds on slow connections
+3. No progress UI in current implementation (callbacks available)
+4. Bundle size large (855kb) due to Transformers.js inclusion
+
+### Successful Patterns
+
+- **vi.mock()**: Mock entire @huggingface/transformers module for testing
+- **vi.resetModules()**: Reset module state between tests for singleton
+- **vi.doMock()**: Dynamic mocking for error handling tests
+- **Promise chaining**: Prevent concurrent model loading with shared promise
+
+### Next Steps
+
+- Add loading progress UI in popup or badge
+- Consider model preloading on extension install (optional)
+- Monitor model loading performance in production
+- Add retry logic for network failures
+

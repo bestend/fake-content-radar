@@ -325,7 +325,7 @@ Phase 3: Polish & Publish
 
 ---
 
-- [ ] 5. Model Loading and Caching
+- [x] 5. Model Loading and Caching
 
   **What to do**:
   - Integrate Transformers.js in offscreen document
