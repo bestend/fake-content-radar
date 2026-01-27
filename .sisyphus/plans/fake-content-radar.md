@@ -419,7 +419,7 @@ Phase 3: Polish & Publish
 
 ### Phase 2: Site Integration
 
-- [ ] 7. Site-Specific Content Scripts
+- [x] 7. Site-Specific Content Scripts
 
   **What to do**:
   - Create content script entry point

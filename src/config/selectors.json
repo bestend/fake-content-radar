@@ -1,0 +1,51 @@
+{
+  "medium.com": {
+    "patterns": ["medium.com"],
+    "article": "article",
+    "title": "h1",
+    "content": "article section",
+    "exclude": [".pw-responses", ".pw-multi-vote-icon"]
+  },
+  "tistory.com": {
+    "patterns": [".tistory.com"],
+    "article": ".article-view",
+    "title": ".title_area",
+    "content": ".contents_style",
+    "exclude": [".another_category", ".area_tag"]
+  },
+  "blog.naver.com": {
+    "patterns": ["blog.naver.com"],
+    "article": "#postViewArea",
+    "title": ".se-title-text",
+    "content": ".se-main-container",
+    "exclude": [".se-section-oglink", ".se-sticker"]
+  },
+  "cafe.naver.com": {
+    "patterns": ["cafe.naver.com"],
+    "article": ".ArticleContentBox",
+    "title": ".title_text",
+    "content": ".article_viewer",
+    "exclude": [".CommentBox", ".button_area"]
+  },
+  "velog.io": {
+    "patterns": ["velog.io"],
+    "article": ".atom-one",
+    "title": "h1",
+    "content": ".atom-one",
+    "exclude": [".tags", ".series"]
+  },
+  "brunch.co.kr": {
+    "patterns": ["brunch.co.kr"],
+    "article": ".wrap_body",
+    "title": ".cover_title",
+    "content": ".wrap_body",
+    "exclude": [".wrap_author_info", ".wrap_keyword"]
+  },
+  "wordpress.com": {
+    "patterns": [".wordpress.com", "wp-content"],
+    "article": ".entry-content",
+    "title": ".entry-title",
+    "content": ".entry-content",
+    "exclude": [".sharedaddy", ".jp-relatedposts"]
+  }
+}

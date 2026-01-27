@@ -285,3 +285,137 @@ To verify offscreen document in Chrome:
 4. Check offscreen document in chrome://extensions/ → Inspect views
 5. Verify message passing in both consoles
 
+
+---
+
+## Task 7: Site-Specific Content Scripts
+
+### Key Findings
+
+1. **Site Detection Architecture**
+   - Created `src/config/selectors.json` with site-specific DOM selectors
+   - Implemented `src/content/site-detector.ts` for hostname-based detection
+   - Pattern matching supports subdomains (e.g., `myblog.tistory.com`)
+   - Each site config includes: article, title, content, and exclude selectors
+
+2. **Supported Sites (7 platforms)**
+   - Medium: `article`, `h1`, `article section`
+   - Tistory: `.article-view`, `.title_area`, `.contents_style`
+   - Naver Blog: `#postViewArea`, `.se-title-text`, `.se-main-container`
+   - Naver Cafe: `.ArticleContentBox`, `.title_text`, `.article_viewer`
+   - Velog: `.atom-one`, `h1`, `.atom-one`
+   - Brunch: `.wrap_body`, `.cover_title`, `.wrap_body`
+   - WordPress: `.entry-content`, `.entry-title`, `.entry-content`
+
+3. **Content Extraction Strategy**
+   - Clone DOM element to avoid modifying page
+   - Remove excluded elements (comments, ads, tags, etc.)
+   - Extract text content with minimum 100 character validation
+   - Limit to first 5000 characters for analysis
+
+4. **SPA Navigation Handling**
+   - MutationObserver watches for DOM changes
+   - Debounced URL checking (500ms delay) to avoid excessive re-analysis
+   - History API interception (pushState, replaceState)
+   - popstate event listener for back/forward navigation
+   - Track last analyzed URL to prevent duplicate analysis
+
+5. **Content Script Lifecycle**
+   - Initialize only on supported sites (early exit if not supported)
+   - Check if page is article page before analysis
+   - Setup MutationObserver and URL change detection after initial analysis
+   - Listen for REANALYZE messages from popup/service worker
+
+6. **TypeScript Configuration**
+   - Added `resolveJsonModule: true` to tsconfig.json
+   - Enables importing JSON files as typed modules
+   - JSON config provides type safety for site selectors
+
+7. **TDD Approach**
+   - Created 7 test files in `src/__tests__/sites/`
+   - Each test file covers: detection, config retrieval, article page detection, content extraction
+   - Total 31 tests for site-specific functionality
+   - All tests pass (54 total tests including existing ones)
+
+### Successful Patterns
+
+- **JSON Configuration**: Separating selectors from code makes it easy to update
+- **Pattern Matching**: Using hostname patterns allows flexible site detection
+- **Content Cloning**: Prevents DOM manipulation side effects
+- **Debounced URL Checking**: Reduces unnecessary re-analysis in SPAs
+- **Early Exit**: Check site support and article page status before processing
+- **Type Safety**: TypeScript interfaces for site config ensure correctness
+
+### File Structure
+
+```
+src/
+├── config/
+│   └── selectors.json              # Site-specific DOM selectors
+├── content/
+│   ├── site-detector.ts            # Site detection and content extraction
+│   └── content-script.ts           # Main content script with SPA support
+└── __tests__/
+    └── sites/
+        ├── medium.test.ts          # 6 tests
+        ├── tistory.test.ts         # 4 tests
+        ├── naver-blog.test.ts      # 4 tests
+        ├── naver-cafe.test.ts      # 4 tests
+        ├── velog.test.ts           # 4 tests
+        ├── brunch.test.ts          # 4 tests
+        └── wordpress.test.ts       # 5 tests
+```
+
+### Build Output
+
+```
+dist/
+├── content-script.js               # 4.0kb (includes site-detector)
+├── service-worker.js               # 2.0kb
+├── popup.js                        # 579b
+└── offscreen.js                    # 609b
+```
+
+### Test Results
+
+- **Site tests**: 31 pass, 0 fail
+- **All tests**: 54 pass, 0 fail
+- **Build**: Success, all files generated correctly
+
+### Known Limitations
+
+- Selectors based on common patterns, may need refinement for specific sites
+- Some sites may have multiple layouts (old vs new design)
+- WordPress detection relies on `.wordpress.com` or `wp-content` in hostname
+- Content extraction limited to 5000 characters (can be adjusted)
+- MutationObserver may trigger on non-navigation DOM changes
+
+### Site-Specific Gotchas
+
+1. **Medium**: Uses `article` tag, clean semantic HTML
+2. **Tistory**: Multiple themes with different selectors, `.contents_style` is most common
+3. **Naver Blog**: Two versions (old: `#postViewArea`, new: `.se-main-container`)
+4. **Naver Cafe**: Similar to blog but uses `.ArticleContentBox`
+5. **Velog**: SPA with `.atom-one` container for everything
+6. **Brunch**: Kakao platform, uses `.wrap_body` for main content
+7. **WordPress**: Highly variable, `.entry-content` is most common
+
+### Next Steps for Task 8
+
+- Add text processing (cleaning, normalization)
+- Implement length validation (min/max)
+- Remove HTML entities and special characters
+- Handle multi-language content (Korean + English)
+- Add content quality checks before sending to ML model
+
+### Manual Testing Checklist
+
+To verify in Chrome:
+1. Load extension in chrome://extensions/
+2. Visit each supported site's article page
+3. Check console for "Site detected: [hostname]"
+4. Verify "Content extracted, length: [number]" message
+5. Confirm badge appears with analysis result
+6. Test SPA navigation (if applicable)
+7. Verify no analysis on home/list pages
+

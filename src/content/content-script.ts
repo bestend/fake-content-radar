@@ -1,7 +1,12 @@
 // Content Script for Fake Content Radar Chrome Extension
 // Runs on target blog/news sites to extract and analyze content
 
+import { isArticlePage, extractArticleContent, getSiteConfig } from './site-detector';
+
 console.log('Fake Content Radar content script loaded');
+
+// Track last analyzed URL to avoid duplicate analysis
+let lastAnalyzedUrl = '';
 
 // Check if extension is enabled
 async function isExtensionEnabled(): Promise<boolean> {
@@ -16,66 +21,39 @@ async function isExtensionEnabled(): Promise<boolean> {
   });
 }
 
-// Extract main content from the page
-function extractMainContent(): string | null {
-  // Common selectors for Korean blog platforms
-  const selectors = [
-    // Medium
-    'article',
-    // Tistory
-    '.article-view',
-    '.entry-content',
-    // Naver Blog
-    '#postViewArea',
-    '.se-main-container',
-    // Naver Cafe
-    '.ArticleContentBox',
-    // Velog
-    '.atom-one',
-    // Brunch (Kakao)
-    '.wrap_body',
-    // WordPress
-    '.entry-content',
-    '.post-content',
-  ];
-
-  for (const selector of selectors) {
-    const element = document.querySelector(selector);
-    if (element) {
-      return element.textContent?.trim() || null;
-    }
-  }
-
-  // Fallback: try to find main content
-  const main = document.querySelector('main');
-  if (main) {
-    return main.textContent?.trim() || null;
-  }
-
-  return null;
-}
-
 // Analyze content and display results
 async function analyzeContent() {
+  const currentUrl = window.location.href;
+  
+  if (currentUrl === lastAnalyzedUrl) {
+    console.log('Already analyzed this URL, skipping');
+    return;
+  }
+
   const enabled = await isExtensionEnabled();
   if (!enabled) {
     console.log('Extension is disabled');
     return;
   }
 
-  const content = extractMainContent();
+  if (!isArticlePage()) {
+    console.log('Not an article page, skipping analysis');
+    return;
+  }
+
+  const content = extractArticleContent();
   if (!content) {
     console.log('No content found to analyze');
     return;
   }
 
   console.log('Content extracted, length:', content.length);
+  lastAnalyzedUrl = currentUrl;
 
-  // Send content to service worker for analysis
   chrome.runtime.sendMessage(
     {
       type: 'ANALYZE_TEXT',
-      text: content.substring(0, 5000), // Limit to first 5000 chars for now
+      text: content.substring(0, 5000),
     },
     (response) => {
       if (response?.success) {
@@ -127,17 +105,93 @@ function displayAnalysisResult(result: { score: number; isAI: boolean }) {
   }, 5000);
 }
 
-// Run analysis when page is loaded
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', analyzeContent);
-} else {
-  analyzeContent();
+// Setup MutationObserver for SPA navigation
+function setupMutationObserver() {
+  let urlCheckTimer: number | null = null;
+  
+  const observer = new MutationObserver(() => {
+    if (urlCheckTimer) {
+      clearTimeout(urlCheckTimer);
+    }
+    
+    urlCheckTimer = window.setTimeout(() => {
+      const currentUrl = window.location.href;
+      if (currentUrl !== lastAnalyzedUrl) {
+        console.log('URL changed, re-analyzing content');
+        analyzeContent();
+      }
+    }, 500);
+  });
+
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+  });
+
+  return observer;
+}
+
+// Setup URL change detection for SPA navigation
+function setupUrlChangeDetection() {
+  let lastUrl = window.location.href;
+  
+  const checkUrlChange = () => {
+    const currentUrl = window.location.href;
+    if (currentUrl !== lastUrl) {
+      lastUrl = currentUrl;
+      console.log('URL changed via history API');
+      analyzeContent();
+    }
+  };
+
+  window.addEventListener('popstate', checkUrlChange);
+  
+  const originalPushState = history.pushState;
+  const originalReplaceState = history.replaceState;
+
+  history.pushState = function(...args) {
+    originalPushState.apply(this, args);
+    checkUrlChange();
+  };
+
+  history.replaceState = function(...args) {
+    originalReplaceState.apply(this, args);
+    checkUrlChange();
+  };
+}
+
+// Initialize content script
+function initialize() {
+  const siteConfig = getSiteConfig();
+  if (!siteConfig) {
+    console.log('Site not supported, content script will not run');
+    return;
+  }
+
+  console.log('Site detected:', window.location.hostname);
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      analyzeContent();
+      setupMutationObserver();
+      setupUrlChangeDetection();
+    });
+  } else {
+    analyzeContent();
+    setupMutationObserver();
+    setupUrlChangeDetection();
+  }
 }
 
 // Listen for messages from popup or service worker
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'REANALYZE') {
+    lastAnalyzedUrl = '';
     analyzeContent();
     sendResponse({ success: true });
   }
+  return true;
 });
+
+// Start the content script
+initialize();
