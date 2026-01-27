@@ -48,11 +48,44 @@ bun test src/__tests__/benchmark/linguistic-features.test.ts
 
 ## Chrome Extension 설치
 
-1. `bun run build` 실행
-2. Chrome에서 `chrome://extensions/` 열기
-3. "개발자 모드" 활성화
-4. "압축해제된 확장 프로그램을 로드합니다" 클릭
-5. 프로젝트 디렉토리 선택
+### 방법 1: 릴리즈 다운로드 (권장)
+
+1. [Releases](https://github.com/bestend/fake-content-radar/releases) 페이지에서 최신 `fake-content-radar-vX.X.X.zip` 다운로드
+2. ZIP 파일 압축 해제
+3. Chrome에서 `chrome://extensions/` 열기
+4. 우측 상단 **"개발자 모드"** 토글 활성화
+5. **"압축해제된 확장 프로그램을 로드합니다"** 클릭
+6. 압축 해제한 폴더 선택
+
+### 방법 2: 소스에서 빌드
+
+```bash
+# 저장소 클론
+git clone https://github.com/bestend/fake-content-radar.git
+cd fake-content-radar
+
+# 의존성 설치
+bun install
+
+# 빌드
+bun run build
+```
+
+그 다음:
+1. Chrome에서 `chrome://extensions/` 열기
+2. **"개발자 모드"** 활성화
+3. **"압축해제된 확장 프로그램을 로드합니다"** 클릭
+4. 프로젝트 폴더 선택 (manifest.json이 있는 폴더)
+
+### 사용법
+
+설치 후 지원 사이트(네이버 블로그, 티스토리 등) 방문 시 자동으로 AI 생성 콘텐츠를 분석합니다.
+화면 우측 하단에 분석 결과 배지가 표시됩니다.
+
+- 🟢 **녹색**: 사람이 작성한 것으로 추정
+- 🟡 **노란색**: 불확실
+- 🟠 **주황색**: AI 작성 의심
+- 🔴 **빨간색**: AI 작성 확신
 
 ## 아키텍처
 
