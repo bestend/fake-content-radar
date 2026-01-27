@@ -592,7 +592,7 @@ Phase 3: Polish & Publish
 
 ---
 
-- [ ] 11. Chrome Web Store Submission
+- [x] 11. Chrome Web Store Submission
 
   **What to do**:
   - Create store listing assets:
