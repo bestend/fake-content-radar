@@ -68,7 +68,7 @@
         <p><strong>We do NOT collect any personal data.</strong></p>
         <p>The extension:</p>
         <ul>
-            <li>Does NOT send any data to external servers</li>
+            <li>Does NOT send analyzed article text to our own servers</li>
             <li>Does NOT track your browsing history</li>
             <li>Does NOT collect personal information</li>
             <li>Does NOT use analytics or tracking services</li>
@@ -76,23 +76,24 @@
         
         <h4>2. How the Extension Works</h4>
         <ul>
-            <li><strong>Local Processing Only</strong>: All AI content detection happens entirely in your browser using local machine learning models</li>
-            <li><strong>No External Communication</strong>: The extension does not communicate with any external servers or APIs</li>
+            <li><strong>Local Processing of Content</strong>: AI detection runs in your browser; analyzed article text is not uploaded to our servers</li>
+            <li><strong>Model File Download</strong>: On first use (or model update), the extension may download model/runtime files from approved hosts (e.g., Hugging Face, jsDelivr)</li>
             <li><strong>Text Analysis</strong>: When you visit supported blog/news sites, the extension analyzes article text locally to detect AI-generated content</li>
-            <li><strong>Results Stay Local</strong>: Analysis results are displayed only to you and are never transmitted anywhere</li>
+            <li><strong>Results Stay Local</strong>: Analysis results are displayed only to you and are not sent to us</li>
         </ul>
         
         <h4>3. Data Storage</h4>
         <p>The extension uses Chrome's local storage (<code>chrome.storage.local</code>) only to save:</p>
         <ul>
             <li>Your extension settings (enable/disable toggle)</li>
-            <li>User preferences</li>
+            <li>User preferences (custom site patterns)</li>
         </ul>
+        <p>Additionally, model/runtime files may be cached by your browser for performance.</p>
         <p>This data:</p>
         <ul>
-            <li>Stays on your device</li>
-            <li>Is never transmitted to external servers</li>
-            <li>Can be cleared by uninstalling the extension</li>
+            <li>Stays on your device/browser cache</li>
+            <li>Is never sold or shared by us</li>
+            <li>Can be cleared by uninstalling the extension and clearing browser data/cache</li>
         </ul>
         
         <h4>4. Permissions</h4>
@@ -103,11 +104,12 @@
             <li><strong>offscreen</strong>: To run machine learning models in the background</li>
             <li><strong>scripting</strong>: To inject content scripts on supported sites</li>
             <li><strong>host_permissions</strong>: To run on specific blog/news sites (Medium, Tistory, Naver Blog, Naver Cafe, Velog, Brunch, WordPress)</li>
+            <li><strong>optional_host_permissions</strong>: To run on user-added custom sites after explicit permission grant</li>
         </ul>
         <p>These permissions are used solely for the extension's core functionality and not for data collection.</p>
         
         <h4>5. Third-Party Services</h4>
-        <p><strong>None</strong>. The extension does not use any third-party services, analytics, or tracking tools.</p>
+        <p>The extension may access third-party file hosts only to download ML/runtime assets required for local inference (e.g., Hugging Face, jsDelivr). It does not use analytics or tracking SDKs.</p>
         
         <h4>6. Children's Privacy</h4>
         <p>The extension does not knowingly collect data from anyone, including children under 13.</p>
@@ -136,7 +138,7 @@
         <p><strong>저희는 어떠한 개인정보도 수집하지 않습니다.</strong></p>
         <p>본 확장 프로그램은:</p>
         <ul>
-            <li>외부 서버로 데이터를 전송하지 않습니다</li>
+            <li>분석 대상 본문 텍스트를 당사 서버로 전송하지 않습니다</li>
             <li>브라우징 기록을 추적하지 않습니다</li>
             <li>개인정보를 수집하지 않습니다</li>
             <li>분석 또는 추적 서비스를 사용하지 않습니다</li>
@@ -144,23 +146,24 @@
         
         <h4>2. 확장 프로그램 작동 방식</h4>
         <ul>
-            <li><strong>로컬 처리만 수행</strong>: 모든 AI 콘텐츠 감지는 로컬 머신러닝 모델을 사용하여 브라우저 내에서만 수행됩니다</li>
-            <li><strong>외부 통신 없음</strong>: 확장 프로그램은 외부 서버나 API와 통신하지 않습니다</li>
+            <li><strong>본문 로컬 처리</strong>: AI 감지는 브라우저에서 수행되며 분석 대상 본문 텍스트는 당사 서버로 업로드되지 않습니다</li>
+            <li><strong>모델 파일 다운로드</strong>: 최초 실행(또는 모델 업데이트) 시 Hugging Face, jsDelivr 등 승인된 호스트에서 모델/런타임 파일을 내려받을 수 있습니다</li>
             <li><strong>텍스트 분석</strong>: 지원되는 블로그/뉴스 사이트를 방문하면 확장 프로그램이 기사 텍스트를 로컬에서 분석하여 AI 생성 콘텐츠를 감지합니다</li>
-            <li><strong>결과는 로컬에 유지</strong>: 분석 결과는 귀하에게만 표시되며 어디에도 전송되지 않습니다</li>
+            <li><strong>결과는 로컬에 유지</strong>: 분석 결과는 사용자에게만 표시되며 당사로 전송되지 않습니다</li>
         </ul>
         
         <h4>3. 데이터 저장</h4>
         <p>확장 프로그램은 Chrome의 로컬 저장소(<code>chrome.storage.local</code>)를 사용하여 다음만 저장합니다:</p>
         <ul>
             <li>확장 프로그램 설정 (활성화/비활성화 토글)</li>
-            <li>사용자 기본 설정</li>
+            <li>사용자 기본 설정 (커스텀 사이트 패턴)</li>
         </ul>
+        <p>추가로, 성능 향상을 위해 모델/런타임 파일이 브라우저 캐시에 저장될 수 있습니다.</p>
         <p>이 데이터는:</p>
         <ul>
-            <li>귀하의 기기에만 저장됩니다</li>
-            <li>외부 서버로 전송되지 않습니다</li>
-            <li>확장 프로그램을 제거하면 삭제됩니다</li>
+            <li>귀하의 기기/브라우저 캐시에만 저장됩니다</li>
+            <li>당사에 의해 판매/공유되지 않습니다</li>
+            <li>확장 프로그램 제거 및 브라우저 캐시 정리 시 삭제할 수 있습니다</li>
         </ul>
         
         <h4>4. 권한</h4>
@@ -171,11 +174,12 @@
             <li><strong>offscreen</strong>: 백그라운드에서 머신러닝 모델 실행</li>
             <li><strong>scripting</strong>: 지원되는 사이트에 콘텐츠 스크립트 삽입</li>
             <li><strong>host_permissions</strong>: 특정 블로그/뉴스 사이트에서 실행 (Medium, Tistory, 네이버 블로그, 네이버 카페, Velog, Brunch, WordPress)</li>
+            <li><strong>optional_host_permissions</strong>: 사용자가 추가한 커스텀 사이트에서, 사용자 명시 허용 후 실행</li>
         </ul>
         <p>이러한 권한은 확장 프로그램의 핵심 기능을 위해서만 사용되며 데이터 수집에는 사용되지 않습니다.</p>
         
         <h4>5. 제3자 서비스</h4>
-        <p><strong>없음</strong>. 확장 프로그램은 제3자 서비스, 분석 도구 또는 추적 도구를 사용하지 않습니다.</p>
+        <p>확장 프로그램은 로컬 추론에 필요한 모델/런타임 파일 다운로드를 위해서만 제3자 파일 호스트(Hugging Face, jsDelivr 등)에 접근할 수 있습니다. 분석/추적 SDK는 사용하지 않습니다.</p>
         
         <h4>6. 아동 개인정보 보호</h4>
         <p>확장 프로그램은 13세 미만의 아동을 포함하여 누구로부터도 의도적으로 데이터를 수집하지 않습니다.</p>
@@ -194,8 +198,8 @@
 
     <div class="summary">
         <h2>Summary / 요약</h2>
-        <p><strong>English</strong>: Fake Content Radar processes all data locally in your browser. No data is collected, transmitted, or stored externally. Your privacy is fully protected.</p>
-        <p><strong>한국어</strong>: Fake Content Radar는 모든 데이터를 브라우저 내에서 로컬로 처리합니다. 데이터는 수집, 전송 또는 외부 저장되지 않습니다. 귀하의 개인정보는 완전히 보호됩니다.</p>
+        <p><strong>English</strong>: Fake Content Radar analyzes content locally in your browser and does not upload analyzed article text to our servers. Model/runtime assets may be downloaded from approved hosts and cached locally.</p>
+        <p><strong>한국어</strong>: Fake Content Radar는 브라우저에서 로컬 분석을 수행하며, 분석 대상 본문 텍스트를 당사 서버로 업로드하지 않습니다. 모델/런타임 파일은 승인된 호스트에서 내려받아 로컬 캐시에 저장될 수 있습니다.</p>
     </div>
 </body>
 </html>

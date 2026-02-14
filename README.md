@@ -8,6 +8,7 @@
 - **높은 정확도**: KatFishNet 데이터셋 기준 AUROC 97.82%
 - **실시간 분석**: 블로그, 뉴스 등 웹페이지에서 바로 AI 콘텐츠 탐지
 - **지원 사이트**: 네이버 블로그/카페, 티스토리, 브런치, 벨로그, 미디엄, 워드프레스
+- **커스텀 사이트 추가**: 팝업에서 사이트 패턴 추가 + 권한 승인 후 사용자 사이트도 분석
 
 ## 기술 스택
 
@@ -38,13 +39,20 @@ bun run build:watch
 
 ```bash
 bun test
+# 또는 npm test
 ```
 
 ### 벤치마크 실행
 
 ```bash
-bun test src/__tests__/benchmark/linguistic-features.test.ts
+npm run test:benchmark
+# 또는 bunx vitest run src/__tests__/benchmark
 ```
+
+## 참고 (모델 파일 다운로드)
+
+최초 실행 시(또는 모델 업데이트 시) Hugging Face / jsDelivr에서 모델 및 런타임 파일을 내려받을 수 있습니다.
+분석 대상 본문 텍스트는 서버로 전송하지 않고 브라우저에서 로컬 분석합니다.
 
 ## Chrome Extension 설치
 
