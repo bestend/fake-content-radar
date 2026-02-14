@@ -35,8 +35,11 @@ export async function setupOffscreenDocument(): Promise<void> {
     justification: 'Run ML inference using Transformers.js for AI content detection',
   });
 
-  await creatingOffscreen;
-  creatingOffscreen = null;
+  try {
+    await creatingOffscreen;
+  } finally {
+    creatingOffscreen = null;
+  }
 }
 
 export async function closeOffscreenDocument(): Promise<void> {

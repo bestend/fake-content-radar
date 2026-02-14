@@ -9,7 +9,8 @@
     "storage",
     "offscreen",
     "scripting",
-    "webNavigation"
+    "webNavigation",
+    "permissions"
   ],
   "host_permissions": [
     "https://medium.com/*",
@@ -17,10 +18,15 @@
     "https://blog.naver.com/*",
     "https://cafe.naver.com/*",
     "https://velog.io/*",
+    "https://brunch.co.kr/*",
     "https://*.kakao.com/*",
     "https://*.wordpress.com/*",
     "https://cdn.jsdelivr.net/*",
     "https://huggingface.co/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
@@ -37,6 +43,7 @@
         "https://blog.naver.com/*",
         "https://cafe.naver.com/*",
         "https://velog.io/*",
+        "https://brunch.co.kr/*",
         "https://*.kakao.com/*",
         "https://*.wordpress.com/*"
       ],

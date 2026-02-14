@@ -20,11 +20,16 @@ interface AnalyzeResponse {
   probability?: number;
 }
 
+const STATUS_COLORS = {
+  enabled: '#2f9e44',
+  disabled: '#fa5252',
+};
+
 async function loadSettings() {
-  const result = await chrome.storage.local.get(['enabled', 'customSites']) as StorageResult;
+  const result = (await chrome.storage.local.get(['enabled', 'customSites'])) as StorageResult;
   const enabled = result.enabled ?? true;
   const customSites = result.customSites || [];
-  
+
   enableToggle.checked = enabled;
   updateStatus(enabled);
   renderUserSites(customSites);
@@ -32,7 +37,7 @@ async function loadSettings() {
 
 function updateStatus(enabled: boolean) {
   statusText.textContent = enabled ? '활성화됨' : '비활성화됨';
-  statusText.style.color = enabled ? '#2f9e44' : '#fa5252';
+  statusText.style.color = enabled ? STATUS_COLORS.enabled : STATUS_COLORS.disabled;
 }
 
 async function saveSettings(enabled: boolean) {
@@ -48,7 +53,7 @@ async function saveCustomSites(sites: string[]) {
 
 function renderUserSites(sites: string[]) {
   userSitesList.innerHTML = '';
-  
+
   if (sites.length === 0) {
     const emptyLi = document.createElement('li');
     emptyLi.className = 'empty-message';
@@ -57,38 +62,105 @@ function renderUserSites(sites: string[]) {
     return;
   }
 
-  sites.forEach(site => {
+  sites.forEach((site) => {
     const li = document.createElement('li');
-    li.innerHTML = `
-      <span>${site}</span>
-      <button class="delete-btn" title="삭제">×</button>
-    `;
-    
-    const deleteBtn = li.querySelector('.delete-btn') as HTMLButtonElement;
+
+    const label = document.createElement('span');
+    label.textContent = site;
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'delete-btn';
+    deleteBtn.title = '삭제';
+    deleteBtn.textContent = '×';
     deleteBtn.addEventListener('click', () => removeSite(site));
-    
+
+    li.appendChild(label);
+    li.appendChild(deleteBtn);
     userSitesList.appendChild(li);
   });
 }
 
-async function removeSite(siteToRemove: string) {
-  const result = await chrome.storage.local.get('customSites') as StorageResult;
-  const sites = result.customSites || [];
-  const newSites = sites.filter(site => site !== siteToRemove);
-  await saveCustomSites(newSites);
+function normalizePattern(input: string): string | null {
+  const raw = input.trim();
+  if (!raw) return null;
+
+  // Already in host permission pattern form
+  if (/^(\*|https?):\/\/[^/]+\/\*$/.test(raw)) {
+    return raw;
+  }
+
+  // Plain host input (example.com or *.example.com)
+  if (/^(\*\.)?[a-z0-9.-]+$/i.test(raw)) {
+    return `*://${raw}/*`;
+  }
+
+  // Full URL input
+  try {
+    const url = new URL(raw);
+    return `${url.protocol}//${url.hostname}/*`;
+  } catch {
+    return null;
+  }
 }
 
-async function addUrlPattern(pattern: string) {
-  if (!pattern) return;
-  
-  const result = await chrome.storage.local.get('customSites') as StorageResult;
-  const sites = result.customSites || [];
-  
-  if (!sites.includes(pattern)) {
-    sites.push(pattern);
-    await saveCustomSites(sites);
-    newSiteInput.value = '';
+async function hasOriginPermission(pattern: string): Promise<boolean> {
+  try {
+    return await chrome.permissions.contains({ origins: [pattern] });
+  } catch {
+    return false;
   }
+}
+
+async function requestSitePermission(pattern: string): Promise<boolean> {
+  if (await hasOriginPermission(pattern)) {
+    return true;
+  }
+
+  try {
+    return await chrome.permissions.request({ origins: [pattern] });
+  } catch (error) {
+    console.error('Permission request failed:', error);
+    return false;
+  }
+}
+
+async function removeSite(siteToRemove: string) {
+  const result = (await chrome.storage.local.get('customSites')) as StorageResult;
+  const sites = result.customSites || [];
+  const newSites = sites.filter((site) => site !== siteToRemove);
+  await saveCustomSites(newSites);
+
+  try {
+    await chrome.permissions.remove({ origins: [siteToRemove] });
+  } catch {
+    // best effort
+  }
+}
+
+async function addUrlPattern(patternInput: string) {
+  const pattern = normalizePattern(patternInput);
+  if (!pattern) {
+    alert('유효한 패턴을 입력해주세요. 예: *.example.com 또는 *://*.example.com/*');
+    return;
+  }
+
+  const result = (await chrome.storage.local.get('customSites')) as StorageResult;
+  const sites = result.customSites || [];
+
+  if (sites.includes(pattern)) {
+    newSiteInput.value = '';
+    return;
+  }
+
+  const granted = await requestSitePermission(pattern);
+  if (!granted) {
+    alert('해당 사이트 권한이 허용되지 않아 추가하지 못했습니다.');
+    return;
+  }
+
+  sites.push(pattern);
+  await saveCustomSites(sites);
+  newSiteInput.value = '';
 }
 
 async function analyzeCurrentPage() {
@@ -103,19 +175,19 @@ async function analyzeCurrentPage() {
 
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    
+
     if (!tab?.id) throw new Error('탭을 찾을 수 없습니다.');
 
     const responses = await sendMessageToAllFrames(tab.id, { type: 'ANALYZE_PAGE' });
-    
+
     const validResponses = responses.filter(
       (r): r is AnalyzeResponse => r?.success === true && typeof r.probability === 'number'
     );
-    
+
     analysisResult.classList.remove('hidden');
-    
+
     if (validResponses.length > 0) {
-      const bestResponse = validResponses.reduce((best, current) => 
+      const bestResponse = validResponses.reduce((best, current) =>
         (current.probability || 0) > (best.probability || 0) ? current : best
       );
       const probability = bestResponse.probability || 0;
@@ -123,7 +195,6 @@ async function analyzeCurrentPage() {
     } else {
       resultText.textContent = '분석 결과를 가져올 수 없습니다.';
     }
-
   } catch (error) {
     console.error('Analysis failed:', error);
     analysisResult.classList.remove('hidden');
@@ -138,7 +209,7 @@ async function analyzeCurrentPage() {
 async function sendMessageToAllFrames(tabId: number, message: { type: string }): Promise<AnalyzeResponse[]> {
   try {
     const frames = await chrome.webNavigation.getAllFrames({ tabId });
-    
+
     if (!frames || frames.length === 0) {
       const response = await chrome.tabs.sendMessage(tabId, message);
       return [response];
@@ -172,8 +243,8 @@ async function addCurrentSite() {
     if (!tab?.url) return;
 
     const url = new URL(tab.url);
-    const pattern = `*://${url.hostname}/*`;
-    
+    const pattern = `${url.protocol}//${url.hostname}/*`;
+
     await addUrlPattern(pattern);
   } catch (e) {
     console.error('Failed to get current URL', e);

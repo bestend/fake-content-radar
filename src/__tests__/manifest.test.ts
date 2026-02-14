@@ -48,7 +48,7 @@ describe('manifest.json', () => {
     const manifestPath = join(process.cwd(), 'manifest.json');
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
     
-    const requiredPermissions = ['activeTab', 'storage', 'offscreen', 'scripting'];
+    const requiredPermissions = ['activeTab', 'storage', 'offscreen', 'scripting', 'permissions'];
     
     expect(manifest.permissions).toBeDefined();
     expect(Array.isArray(manifest.permissions)).toBe(true);
@@ -68,6 +68,7 @@ describe('manifest.json', () => {
       'https://blog.naver.com/*',
       'https://cafe.naver.com/*',
       'https://velog.io/*',
+      'https://brunch.co.kr/*',
       'https://*.kakao.com/*',
       'https://*.wordpress.com/*'
     ];
@@ -78,6 +79,15 @@ describe('manifest.json', () => {
     requiredHosts.forEach(host => {
       expect(manifest.host_permissions).toContain(host);
     });
+  });
+
+  it('should define optional host permissions for custom sites', () => {
+    const manifestPath = join(process.cwd(), 'manifest.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
+
+    expect(Array.isArray(manifest.optional_host_permissions)).toBe(true);
+    expect(manifest.optional_host_permissions).toContain('https://*/*');
+    expect(manifest.optional_host_permissions).toContain('http://*/*');
   });
 
   it('should have action (popup) configuration', () => {
